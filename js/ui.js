@@ -1,10 +1,10 @@
 // The game screen: lobby, scale mat, rows of cards, and controls. Plain DOM, no framework.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=12";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=12";
-import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=12";
-import * as net from "./net.js?v=12";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=14";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=14";
+import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=14";
+import * as net from "./net.js?v=14";
 
-const VERSION = "12"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "14"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
@@ -360,9 +360,10 @@ function lastHTML(v) {
   if (l.special) return `<div class="lastres">${esc(who)} played ${esc(l.card.name)}.</div>`;
   const c = l.card;
   if (l.illegal) return `<div class="lastres wrong">✗ ${esc(who)} tried ${esc(c.name)}${l.claim !== null && c.kind !== "drug" ? ` on ${RUNGS[l.claim]}` : ""}: not allowed now (${esc(l.why)}). Back to the row, and draw 1.</div>`;
+  const via = l.via ? ` (it shares ${l.via}, so it may go on any rung)` : "";
   return l.right
-    ? `<div class="lastres right">✓ ${esc(who)} placed ${esc(c.name)} on ${RUNGS[l.claim]}: right (${SIZES[c.rung]}).</div>`
-    : `<div class="lastres wrong">✗ ${esc(who)} placed ${esc(c.name)} on ${RUNGS[l.claim]}: wrong. It is ${RUNGS[c.rung]} (${SIZES[c.rung]}).</div>`;
+    ? `<div class="lastres right">✓ ${esc(who)} placed ${esc(c.name)} on ${RUNGS[l.claim]}${via}: right (${SIZES[c.rung]}).</div>`
+    : `<div class="lastres wrong">✗ ${esc(who)} placed ${esc(c.name)} on ${RUNGS[l.claim]}${via}: wrong. It is ${RUNGS[c.rung]} (${SIZES[c.rung]}).</div>`;
 }
 
 function actionsHTML(v) {

@@ -15,7 +15,7 @@ export const MAX_CHAIN = 3;   // most cards a turn
 // 5 element cards a rung: [name, physics]. Electrical on 25 cards, Mechanical on 25, Fluid on 24.
 export const ELEMENTS = [
   [["Nav1.5 channel", "E"], ["hERG channel", "E"], ["connexin 43", "E"], ["ryanodine receptor", "EM"], ["myosin", "M"]],
-  [["sarcomere", "M"], ["myofibril", "M"], ["T-tubule", "EM"], ["gap junction", "E"], ["primary cilium", "F"]],
+  [["mitochondrion", "M"], ["myofibril", "M"], ["T-tubule", "EM"], ["sarcoplasmic reticulum", "E"], ["primary cilium", "F"]],
   [["cardiomyocyte", "EM"], ["pacemaker cell", "E"], ["endothelial cell", "F"], ["smooth muscle cell", "MF"], ["white blood cell", "F"]],
   [["cardiac muscle fibre", "EM"], ["Purkinje fibre", "E"], ["scar tissue", "EM"], ["endocardium", "F"], ["artery wall", "MF"]],
   [["SA node", "E"], ["AV node", "E"], ["mitral valve", "MF"], ["aortic valve", "MF"], ["coronary artery", "F"]],

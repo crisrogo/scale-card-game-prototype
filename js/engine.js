@@ -3,7 +3,7 @@
 import {
   RUNGS, SIZES, TOP, MOLECULE, ORGAN, PHYS, PHYS_NAME, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=12";
+} from "./cards.js?v=14";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -220,11 +220,14 @@ export function decide(st, p, d) {
 
   if (c.kind === "element") {
     learnAll(st, c);
+    // More than one rung from the marker: only a first card that shares the physics may go there
+    const via = Math.abs(d.rung - st.marker) > 1 ? PHYS_NAME[st.phys] : null;
+    const why = via ? ` (it shares ${via}, so it may go on any rung)` : "";
     if (c.rung !== d.rung) {
       me.hand.push(c.id);
       const got = draw(st, p);
-      st.last = { who: p, card: c.id, claim: d.rung, right: false };
-      log(st, `${me.name} places ${c.name} on ${RUNGS[d.rung]}. Turned over: it is ${RUNGS[c.rung]} (${SIZES[c.rung]}). Back to the row, draw 1, and the turn ends.`, "wrong");
+      st.last = { who: p, card: c.id, claim: d.rung, right: false, via };
+      log(st, `${me.name} places ${c.name} on ${RUNGS[d.rung]}${why}. Turned over: it is ${RUNGS[c.rung]} (${SIZES[c.rung]}). Back to the row, draw 1, and the turn ends.`, "wrong");
       if (wasFirst) st.zero++;
       endTurn(st);
       return ok();
@@ -233,8 +236,8 @@ export function decide(st, p, d) {
     st.played.push(c.id);
     st.marker = d.rung;
     st.phys = c.phys.includes(d.phys) ? d.phys : c.phys[0];
-    st.last = { who: p, card: c.id, claim: d.rung, right: true };
-    log(st, `${me.name} places ${c.name} on ${RUNGS[d.rung]}: right (${SIZES[c.rung]}). Physics: ${PHYS_NAME[st.phys]}.`, "right");
+    st.last = { who: p, card: c.id, claim: d.rung, right: true, via };
+    log(st, `${me.name} places ${c.name} on ${RUNGS[d.rung]}${why}: right (${SIZES[c.rung]}). Physics: ${PHYS_NAME[st.phys]}.`, "right");
   } else if (c.kind === "twin") {
     st.mat[d.rung].push(c.id);
     st.played.push(c.id);
