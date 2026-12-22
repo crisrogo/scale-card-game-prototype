@@ -64,6 +64,7 @@ h1 .right { float: right; font-size: 14px; font-weight: normal; }
 /* cards */
 .card { box-sizing: border-box; width: 170px; min-height: 120px; border: 2px solid #16151c; border-radius: 8px; padding: 6px 8px; background: #fff; font-size: 12px; }
 .card .ct { font-weight: bold; font-size: 14px; }
+.card .desc { margin: 2px 0 3px; font-size: 12px; font-style: italic; color: #4a4856; }
 .card.special { background: #f6f6f9; }
 .card.k-twin { background: #16151c; color: #fff; }
 .card.k-twin .small { color: #e6e5eb; }

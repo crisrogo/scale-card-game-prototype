@@ -5,7 +5,7 @@
 import {
   RUNGS, TOP, MOLECULE, ORGAN, PHYS, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=16";
+} from "./cards.js?v=17";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;

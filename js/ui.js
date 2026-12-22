@@ -1,12 +1,12 @@
 // The game screen: lobby, scale mat, played pile, rows of cards, and controls. Plain DOM, no framework.
 // Every word comes from js/i18n.js, in English or Spanish.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=16";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=16";
-import { RUNGS, PHYS, NEXT_BEAT, MAX_CHAIN, MOLECULE } from "./cards.js?v=16";
-import * as net from "./net.js?v=16";
-import { LANGS, getLang, setLang, t, logText, cheatHTML, rungName, sizeOf, physName, physWords, levelName, cardName } from "./i18n.js?v=16";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=17";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=17";
+import { RUNGS, PHYS, NEXT_BEAT, MAX_CHAIN, MOLECULE } from "./cards.js?v=17";
+import * as net from "./net.js?v=17";
+import { LANGS, getLang, setLang, t, logText, cheatHTML, rungName, sizeOf, physName, physWords, levelName, cardName, cardDesc } from "./i18n.js?v=17";
 
-const VERSION = "16"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "17"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
@@ -317,7 +317,8 @@ function cardHTML(v, c, opts = {}) {
   if (S.selected === c.id) cls.push("selected");
   if (opts.top) cls.push("top");
   const isNew = opts.newCard === c.id ? ` <span class="new">${t("newCard")}</span>` : "";
-  const sub = c.kind === "element" ? `<div class="small">${physWords(c.phys)}</div>` : opts.top ? "" : `<div class="small">${esc(t("rule." + c.kind))}</div>`;
+  const desc = c.kind === "element" && cardDesc(c.name) ? `<div class="desc">${esc(cardDesc(c.name))}</div>` : "";
+  const sub = c.kind === "element" ? `${desc}<div class="small">${physWords(c.phys)}</div>` : opts.top ? "" : `<div class="small">${esc(t("rule." + c.kind))}</div>`;
   const seen = !opts.top && S.hints && c.kind === "element" && c.rung !== null ? `<div class="seen">${esc(t("seen", { rung: rungName(c.rung), size: sizeOf(c.rung) }))}</div>` : "";
   const size = opts.top && c.kind === "element" && c.rung !== null ? `<div class="seen">${esc(t("topSize", { size: sizeOf(c.rung) }))}</div>` : "";
   const stat = st ? `<div class="st ${st.ok ? "ok" : "no"}">${esc(st.text)}</div>` : "";
