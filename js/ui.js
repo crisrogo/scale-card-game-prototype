@@ -1,12 +1,12 @@
 // The game screen: lobby, scale mat, played pile, rows of cards, and controls. Plain DOM, no framework.
 // Every word comes from js/i18n.js, in English or Spanish.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=20";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=20";
-import { RUNGS, PHYS, NEXT_BEAT, MAX_CHAIN, MOLECULE } from "./cards.js?v=20";
-import * as net from "./net.js?v=20";
-import { LANGS, getLang, setLang, t, logText, cheatHTML, rungName, sizeOf, physName, physWords, levelName, cardName, cardDesc } from "./i18n.js?v=20";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=21";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=21";
+import { RUNGS, PHYS, NEXT_BEAT, MAX_CHAIN, MOLECULE } from "./cards.js?v=21";
+import * as net from "./net.js?v=21";
+import { LANGS, getLang, setLang, t, logText, cheatHTML, rungName, sizeOf, physName, physWords, levelName, cardName, cardDesc } from "./i18n.js?v=21";
 
-const VERSION = "20"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "21"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
@@ -307,6 +307,8 @@ function statusFor(v, c) {
   if (c.kind === "twin") return { ok: true, text: t("stTwin") };
   if (c.kind === "drug") return { ok: true, text: t("stDrug") };
   if (c.kind === "heartbeat") return { ok: true, text: t("stHeartbeat", { phys: physName(NEXT_BEAT[v.phys]) }) };
+  if (c.kind === "block") return { ok: true, text: t("stBlock") };
+  if (c.kind === "echo") return { ok: true, text: t("stEcho") };
   return { ok: true, text: t("stArr") };
 }
 
@@ -318,10 +320,13 @@ function cardHTML(v, c, opts = {}) {
   if (opts.click && (S.hints ? st && st.ok : myTurn(v))) cls.push("click");
   if (S.selected === c.id) cls.push("selected");
   if (opts.top) cls.push("top");
+  if (opts.echoTarget) cls.push("click", "echo-target");
   const isNew = opts.newCard === c.id ? ` <span class="new">${t("newCard")}</span>` : "";
   const desc = c.kind === "element" && cardDesc(c.name) ? `<div class="desc">${esc(cardDesc(c.name))}</div>` : "";
   const sub = c.kind === "element" ? `${desc}<div class="small">${physWords(c.phys)}</div>` : opts.top ? "" : `<div class="small">${esc(t("rule." + c.kind))}</div>`;
-  const seen = !opts.top && S.hints && c.kind === "element" && c.rung !== null ? `<div class="seen">${esc(t("seen", { rung: rungName(c.rung), size: sizeOf(c.rung) }))}</div>` : "";
+  // A size you saw (hints on), or looked at with an Echo (only you know it)
+  const seenKey = c.peeked ? "echoSeen" : "seen";
+  const seen = !opts.top && (S.hints || c.peeked) && c.kind === "element" && c.rung !== null ? `<div class="seen">${esc(t(seenKey, { rung: rungName(c.rung), size: sizeOf(c.rung) }))}</div>` : "";
   const size = opts.top && c.kind === "element" && c.rung !== null ? `<div class="seen">${esc(t("topSize", { size: sizeOf(c.rung) }))}</div>` : "";
   const stat = st ? `<div class="st ${st.ok ? "ok" : "no"}">${esc(st.text)}</div>` : "";
   return `<div class="${cls.join(" ")}" data-card="${c.id}">${c.kind === "element" ? band(c.phys) : ""}<div class="ct">${esc(cardName(c.name))}${isNew}</div>${sub}${seen}${size}${stat}</div>`;
@@ -367,7 +372,11 @@ function lastHTML(v) {
   const who = v.players[l.who].name;
   const c = l.card;
   const card = cardName(c.name);
-  if (l.special) return `<div class="lastres">${esc(t("lastSpecial", { who, card }))}</div>`;
+  if (l.special) {
+    // What your own Echo showed you (other players do not get it)
+    if (l.peek && l.peek.rung !== null) return `<div class="lastres">${esc(t("lastEchoMine", { card: cardName(l.peek.name), rung: rungName(l.peek.rung), size: sizeOf(l.peek.rung) }))}</div>`;
+    return `<div class="lastres">${esc(t("lastSpecial", { who, card }))}</div>`;
+  }
   if (l.illegal) {
     const rung = l.claim !== null && c.kind !== "drug" ? rungName(l.claim) : "";
     return `<div class="lastres wrong">${esc(t("lastIllegal", { who, card, rung, why: t(l.why) }))}</div>`;
@@ -405,6 +414,8 @@ function actionsHTML(v) {
         ${v.players.length > 2 ? `<label class="inline"><input type="checkbox" id="rev" ${S.reverse ? "checked" : ""}> ${t("reverse")}</label>` : ""}</p><p>${t("thenAny")}</p>`;
     } else if (c && c.kind === "drug") {
       sel = S.hints ? `<p>${t("drugHint")} <button id="playsel">${t("playIt")}</button></p>` : `<p><button id="playsel">${t("playOnMol")}</button></p>`;
+    } else if (c && c.kind === "echo" && v.players[v.you].hand.some((x) => x.kind === "element")) {
+      sel = `<p>${t("echoPick")}</p>`;
     } else if (c) {
       sel = `<p><button id="playsel">${esc(t("playCard", { card: cardName(c.name) }))}</button></p>`;
     }
@@ -429,9 +440,11 @@ function rowHTML(v, i) {
   const turn = v.turn && v.turn.p === i;
   const label = p.kind === "bot" ? `${esc(p.name)} ${esc(t("botTag", { level: levelName(p.level) }))}` : me ? `${esc(p.name)} ${t("youTag")}` : esc(p.name);
   const n = p.count ?? p.hand.length;
+  // With an Echo chosen, your element cards are what you can look at
+  const selKind = me && S.selected !== null ? p.hand.find((x) => x.id === S.selected)?.kind : null;
   // Other players' cards are hidden during the game: only how many they hold
   const cards = p.hand.length || n === 0
-    ? p.hand.map((c) => cardHTML(v, c, { mine: me, click: me, newCard: p.newCard })).join("")
+    ? p.hand.map((c) => cardHTML(v, c, { mine: me, click: me, newCard: p.newCard, echoTarget: selKind === "echo" && c.kind === "element" })).join("")
     : Array.from({ length: n }, () => `<div class="cardback" title="${t("hidden")}"></div>`).join("");
   return `<section class="panel row ${me ? "mine" : "other"} ${turn ? "turn" : ""}">
     <h3>${label}: ${t("nCards", { n })}${turn ? t("playingNow") : ""}</h3>
@@ -484,6 +497,8 @@ function wire(v) {
   document.querySelectorAll(".card.click").forEach((el) => (el.onclick = () => {
     const id = parseInt(el.dataset.card, 10);
     const c = v.players[v.you].hand.find((x) => x.id === id);
+    const selCard = S.selected !== null ? v.players[v.you].hand.find((x) => x.id === S.selected) : null;
+    if (selCard && selCard.kind === "echo" && c.kind === "element") { send({ a: "place", card: S.selected, target: id }); return; }
     S.selected = S.selected === id ? null : id;
     S.phys = c.kind === "element" ? (c.phys.includes(v.phys) ? v.phys : c.phys[0]) : v.phys;
     S.reverse = false;

@@ -1,11 +1,11 @@
-// The rules engine for [Scale game], rules v0.9 (design_notes.md, section 6).
+// The rules engine for [Scale game], rules v0.10 (design_notes.md, section 6).
 // Seeded, so a game can be replayed from its seed. Moves go through decide(state, player, move).
 // It holds no words: log lines, reasons and errors are keys with plain values, and js/i18n.js
 // turns them into English or Spanish on each player's screen.
 import {
   RUNGS, TOP, MOLECULE, ORGAN, PHYS, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=20";
+} from "./cards.js?v=21";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -87,7 +87,16 @@ function endTurn(st) {
   const me = st.players[t.p];
   if (!t.drew) me.newCard = null;
   const n = st.players.length;
-  startTurn(st, (t.p + st.dir + n) % n);
+  let next = (t.p + st.dir + n) % n;
+  if (st.skipNext) {
+    // A Heart block: the next player misses the turn (a turn with no card played)
+    st.skipNext = false;
+    st.turns++;
+    st.zero++;
+    log(st, "log.skipped", { who: st.players[next].name });
+    next = (next + st.dir + n) % n;
+  }
+  startTurn(st, next);
 }
 
 function draw(st, p) {
@@ -118,6 +127,7 @@ export function seatToBot(st, i) {
   p.level = "middle";
   p.belief = makeBeliefs("middle", Object.values(st.cards), st.rng);
   for (const c of Object.values(st.cards)) if (c.revealed && c.kind === "element") p.belief[c.id] = [c.rung, true];
+  for (const id of p.peeked || []) p.belief[id] = [st.cards[id].rung, true];
   p.plan = null;
   log(st, "log.left", { who: p.name });
 }
@@ -193,6 +203,11 @@ export function decide(st, p, d) {
   const c = st.cards[d.card];
   const tg = targets(st, p, d.card);
   const needsRung = ["element", "twin", "drug"].includes(c.kind);
+  if (c.kind === "echo") {
+    // An Echo looks at one of your own element cards (if you have any)
+    const els = me.hand.filter((id) => st.cards[id].kind === "element");
+    if (els.length && !els.includes(d.target)) return err("e.pickEcho");
+  }
   if (needsRung && !(Number.isInteger(d.rung) && d.rung >= 0 && d.rung < RUNGS.length)) return err("e.pickRung");
   if (!tg.ok && t.placed >= MAX_CHAIN) return err(tg.reason);
   if (!tg.ok || (needsRung && !tg.rungs.includes(d.rung))) {
@@ -255,6 +270,22 @@ export function decide(st, p, d) {
     st.phys = "E";
     st.last = { who: p, card: c.id, special: true };
     log(st, "log.arr", { who: me.name });
+  } else if (c.kind === "block") {
+    st.played.push(c.id);
+    st.skipNext = true;
+    st.last = { who: p, card: c.id, special: true };
+    log(st, "log.block", { who: me.name });
+  } else if (c.kind === "echo") {
+    st.played.push(c.id);
+    const tid = me.hand.includes(d.target) && st.cards[d.target].kind === "element" ? d.target : null;
+    if (tid !== null) {
+      // Only this player learns the size
+      me.peeked = me.peeked || [];
+      if (!me.peeked.includes(tid)) me.peeked.push(tid);
+      if (me.belief) me.belief[tid] = [st.cards[tid].rung, true];
+    }
+    st.last = { who: p, card: c.id, special: true, peek: tid };
+    log(st, "log.echo", { who: me.name });
   }
   if (checkWin(st, p)) return ok();
   if (t.placed >= MAX_CHAIN) {
@@ -268,10 +299,12 @@ export function decide(st, p, d) {
 export function viewFor(st, p) {
   // Copies of a card share a size: once one heart is turned over, every heart is known
   const seenNames = new Set(Object.values(st.cards).filter((c) => c.revealed && c.kind === "element").map((c) => c.name));
+  // Cards this player looked at with an Echo: only they know these sizes
+  const peeked = new Set(st.players[p].peeked || []);
   const cv = (id) => {
     const c = st.cards[id];
-    const known = c.revealed || (c.kind === "element" && seenNames.has(c.name));
-    return { id, kind: c.kind, name: c.name, phys: c.phys, rung: known ? c.rung : null };
+    const known = c.revealed || (c.kind === "element" && seenNames.has(c.name)) || peeked.has(id);
+    return { id, kind: c.kind, name: c.name, phys: c.phys, rung: known ? c.rung : null, peeked: peeked.has(id) && !c.revealed };
   };
   const tg = {};
   if (st.phase === "play" && st.turn && st.turn.p === p) for (const id of st.players[p].hand) tg[id] = targets(st, p, id);
@@ -290,7 +323,9 @@ export function viewFor(st, p) {
     turn: st.turn ? { p: st.turn.p, placed: st.turn.placed, first: st.turn.first } : null,
     phase: st.phase, winner: st.winner,
     // A card turned over shows its size; a move that was not allowed did not turn the card over
-    last: st.last ? { ...st.last, card: st.last.card !== undefined ? { ...cv(st.last.card), rung: st.last.illegal ? cv(st.last.card).rung : st.cards[st.last.card].rung } : null } : null,
+    last: st.last ? { ...st.last, card: st.last.card !== undefined ? { ...cv(st.last.card), rung: st.last.illegal ? cv(st.last.card).rung : st.cards[st.last.card].rung } : null,
+      // What an Echo showed is for its player only
+      peek: st.last.peek != null && st.last.who === p ? cv(st.last.peek) : null } : null,
     pile: st.pile.length,
     log: st.log.slice(-80),
     targets: tg,

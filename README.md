@@ -1,6 +1,6 @@
 # Heart scale card game: online prototype
 
-A bare-minimum browser prototype of a public-engagement card game about the heart at every scale (rules v0.9; the name of the game is still a placeholder). It exists to try out the dynamics before a paper prototype.
+A bare-minimum browser prototype of a public-engagement card game about the heart at every scale (rules v0.10; the name of the game is still a placeholder). It exists to try out the dynamics before a paper prototype.
 
 Each card is a part of the heart, from a molecule (10 nm) to a person (1.7 m). Players race to place their cards at their true size on a 7-rung scale mat; a card placed on its own rung goes on the played pile, where only the top card shows, as in Uno. Every card's size is on its back, so nobody knows it until it is turned over. Each card also has one, two or three physics, shown as colour: Electrical, Mechanical and Fluid. Your first card each turn may go on the marker's rung or one rung up or down, or on any rung if it shares the current physics. It must land on its own rung. The first player with no cards left wins.
 

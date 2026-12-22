@@ -1,8 +1,8 @@
 // Scripted players (no AI models): the planner of scale_game/simulation/simulate_physics.py.
 // A bot plays a card only where it believes the card fits. Its knowledge level (novice, middle,
 // expert) sets how many sizes it knows at the start; it learns every card that is turned over.
-import { TOP, MOLECULE, ORGAN, PHYS, NEXT_BEAT, MAX_CHAIN } from "./cards.js?v=20";
-import { targets } from "./engine.js?v=20";
+import { TOP, MOLECULE, ORGAN, PHYS, NEXT_BEAT, MAX_CHAIN } from "./cards.js?v=21";
+import { targets } from "./engine.js?v=21";
 
 export const LEVEL_POOL = ["novice", "middle", "expert"];
 
@@ -15,7 +15,7 @@ function cmpKey(a, b) {
 }
 
 // Best sequence of [card id, rung, physics after it] by the bot's beliefs
-export function bestPlan(st, p) {
+export function bestPlan(st, p, first = true, depth0 = 0) {
   const me = st.players[p];
   const groups = new Map();
   for (const id of me.hand) {
@@ -78,6 +78,10 @@ export function bestPlan(st, p) {
           const nph = NEXT_BEAT[ph];
           const [v, s] = solve(pos, nph, false, nc, depth + 1);
           opts.push([v + 0.4 + physBonus(nc, nph), [[i, pos, nph], ...s]]);
+        } else if (kind === "block" || kind === "echo") {
+          // Rules v0.10: the marker and the physics stay, and the turn goes on
+          const [v, s] = solve(pos, ph, false, nc, depth + 1);
+          opts.push([v + (kind === "block" ? 0.5 : 0.4), [[i, pos, ph], ...s]]);
         } else if (kind === "arrhythmia") {
           // Rules v0.6: the turn goes on after an Arrhythmia
           const [v, s] = solve(pos, "E", false, nc, depth + 1);
@@ -90,7 +94,7 @@ export function bestPlan(st, p) {
     return best;
   }
 
-  const [, seq] = solve(st.marker, st.phys, true, keys.map((g) => g.ids.length), 0);
+  const [, seq] = solve(st.marker, st.phys, first, keys.map((g) => g.ids.length), depth0);
   const pools = keys.map((g) => g.ids.slice());
   return seq.map(([i, rung, phys]) => ({ card: pools[i].pop(), rung, phys }));
 }
@@ -98,9 +102,11 @@ export function bestPlan(st, p) {
 // The bot's next move
 export function botDecide(st, p) {
   const me = st.players[p], t = st.turn;
-  if (t.placed === 0 || me.planTurn !== st.turns) {
-    me.plan = bestPlan(st, p);
+  if (t.placed === 0 || me.planTurn !== st.turns || me.replan) {
+    // After an Echo, plan the rest of the turn again with what it showed
+    me.plan = bestPlan(st, p, t.placed === 0, t.placed);
     me.planTurn = st.turns;
+    me.replan = false;
   }
   while (me.plan.length) {
     const step = me.plan.shift();
@@ -113,6 +119,13 @@ export function botDecide(st, p) {
       const n = st.players.length;
       const nxt = st.players[(p + st.dir + n) % n], aft = st.players[(p + 2 * st.dir + 2 * n) % n];
       d.reverse = n > 2 && nxt.hand.length < aft.hand.length;
+    }
+    if (c.kind === "echo") {
+      // Look at the card the bot is least sure of, nearest the marker first
+      const els = me.hand.filter((id) => st.cards[id].kind === "element");
+      els.sort((a, b) => (me.belief[a][1] - me.belief[b][1]) || (Math.abs(me.belief[a][0] - st.marker) - Math.abs(me.belief[b][0] - st.marker)));
+      if (els.length) d.target = els[0];
+      me.replan = true;
     }
     return d;
   }

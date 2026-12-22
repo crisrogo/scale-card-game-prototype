@@ -1,4 +1,4 @@
-// The cards of [Scale game], rules v0.9. Names and physics are drafts for review
+// The cards of [Scale game], rules v0.10. Names and physics are drafts for review
 // (the same list as CARDS7 in scale_game/simulation/simulate_physics.py).
 
 export const RUNGS = ["molecule", "cell", "tissue", "structure", "chamber", "organ", "body"];
@@ -28,6 +28,8 @@ export const SPECIALS = [
   ["drug", "hERG blocker"], ["drug", "sodium channel blocker"],
   ["arrhythmia", "Arrhythmia"], ["arrhythmia", "Arrhythmia"],
   ["heartbeat", "Heartbeat"], ["heartbeat", "Heartbeat"],
+  ["block", "Heart block"], ["block", "Heart block"],
+  ["echo", "Echo"], ["echo", "Echo"],
 ];
 
 // What each special card does, in English and Spanish: js/i18n.js (rule.twin and so on)

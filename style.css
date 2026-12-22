@@ -73,6 +73,9 @@ h1 .right { float: right; font-size: 14px; font-weight: normal; }
 .card.k-drug { border-color: #aa151b; border-width: 4px; }
 .card.k-arrhythmia { background: #e2b300; border-color: #e2b300; }
 .card.k-arrhythmia .small { color: #16151c; }
+.card.k-block { border-style: double; border-width: 6px; }
+.card.k-echo { background: #e6e5eb; }
+.card.echo-target { box-shadow: 0 0 0 4px #4a4856; }
 .card.click { cursor: pointer; }
 .card.click:hover { outline: 3px solid #8a8896; }
 .card.ok { box-shadow: 0 0 0 4px #2e7d32; }

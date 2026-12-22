@@ -45,7 +45,7 @@ const CARD_ES = {
   "left ventricle": "ventrículo izquierdo", "right ventricle": "ventrículo derecho",
   "heart": "corazón", "you!": "¡tú!",
   "Digital Twin": "Gemelo Digital", "hERG blocker": "bloqueante hERG", "sodium channel blocker": "bloqueante de canales de sodio",
-  "Arrhythmia": "Arritmia", "Heartbeat": "Latido",
+  "Arrhythmia": "Arritmia", "Heartbeat": "Latido", "Heart block": "Bloqueo cardiaco", "Echo": "Eco",
 };
 
 // What each part does, in plain words with no size or rung words (design_notes.md, "Card texts")
@@ -120,7 +120,7 @@ const D = {
   en: {
     // lobby
     title: "Heart scale card game: online prototype",
-    sub: (p) => `Rules v0.9. A bare-minimum prototype for trying the dynamics; the name of the game is still a placeholder. Prototype version ${p.v}.`,
+    sub: (p) => `Rules v0.10. A bare-minimum prototype for trying the dynamics; the name of the game is still a placeholder. Prototype version ${p.v}.`,
     language: "Language",
     yourName: "Your name",
     defaultName: "You",
@@ -190,6 +190,11 @@ const D = {
     stDrug: "✓ On molecule: the marker jumps to organ",
     stHeartbeat: (p) => `✓ The physics becomes ${p.phys}`,
     stArr: "✓ Reverses the order; the physics becomes Electrical",
+    stBlock: "✓ The next player misses their turn",
+    stEcho: "✓ Look at the size of one of your cards",
+    echoPick: "Now click one of your cards to look at its size.",
+    echoSeen: (p) => `Echo: ${p.rung} (${p.size}), only you know`,
+    lastEchoMine: (p) => `You looked at ${p.card}: it is ${p.rung} (${p.size}). Only you know it.`,
     // last move
     lastSpecial: (p) => `${p.who} played ${p.card}.`,
     lastIllegal: (p) => `✗ ${p.who} tried ${p.card}${p.rung ? ` on ${p.rung}` : ""}: not allowed now (${p.why}). Back to the row, and draw 1.`,
@@ -240,6 +245,9 @@ const D = {
     "log.heartbeat": (p) => `${p.who} plays Heartbeat: the physics becomes ${p.phys}.`,
     "log.arr": (p) => `${p.who} plays Arrhythmia: the order of play reverses, and the physics becomes Electrical.`,
     "log.three": (p) => `${p.who} has placed 3 cards: the turn ends.`,
+    "log.block": (p) => `${p.who} plays Heart block: the next player misses their turn.`,
+    "log.skipped": (p) => `${p.who} misses the turn (Heart block).`,
+    "log.echo": (p) => `${p.who} plays Echo and secretly looks at the size of one card.`,
     // engine: reasons and errors
     "r.over": "The game is over.",
     "r.wait": "Wait for your turn.",
@@ -255,15 +263,18 @@ const D = {
     "e.notInRow": "That card is not in your row.",
     "e.pickRung": "Pick a rung for that card.",
     "e.cannotThere": "That card cannot go on that rung now.",
+    "e.pickEcho": "Pick one of your cards to look at.",
     // special cards
     "rule.twin": "Any rung and any physics; you may also reverse the order of play (with 2 players this changes nothing).",
     "rule.drug": "Counts as a molecule card: play it when the marker is on molecule or cell (in a chain, right after cell). Then the marker jumps to organ and the physics becomes Electrical: the effect shows on the ECG.",
     "rule.arrhythmia": "Play it at any time; the marker stays. The order of play reverses and the physics becomes Electrical. Your turn goes on.",
     "rule.heartbeat": "The physics moves one step: Electrical to Mechanical, Mechanical to Fluid, Fluid back to Electrical. The marker stays.",
+    "rule.block": "Play it at any time; the marker and the physics stay. The next player misses their turn. Your turn goes on.",
+    "rule.echo": "Play it at any time: look at the size on the back of one of your cards, and keep it secret. Your turn goes on.",
   },
   es: {
     title: "Juego de cartas del corazón a escala: prototipo en línea",
-    sub: (p) => `Reglas v0.9. Un prototipo mínimo para probar la dinámica; el nombre del juego aún es provisional. Versión del prototipo: ${p.v}.`,
+    sub: (p) => `Reglas v0.10. Un prototipo mínimo para probar la dinámica; el nombre del juego aún es provisional. Versión del prototipo: ${p.v}.`,
     language: "Idioma",
     yourName: "Tu nombre",
     defaultName: "Tú",
@@ -329,6 +340,11 @@ const D = {
     stDrug: "✓ En molécula: el marcador salta a órgano",
     stHeartbeat: (p) => `✓ La física pasa a ser ${p.phys}`,
     stArr: "✓ Invierte el orden; la física pasa a ser Electricidad",
+    stBlock: "✓ El siguiente jugador pierde su turno",
+    stEcho: "✓ Mira el tamaño de una de tus cartas",
+    echoPick: "Ahora pulsa una de tus cartas para ver su tamaño.",
+    echoSeen: (p) => `Eco: ${p.rung} (${p.size}), solo lo sabes tú`,
+    lastEchoMine: (p) => `Has mirado ${p.card}: es ${p.rung} (${p.size}). Solo tú lo sabes.`,
     lastSpecial: (p) => `${p.who} ha jugado ${p.card}.`,
     lastIllegal: (p) => `✗ ${p.who} ha intentado jugar ${p.card}${p.rung ? ` en ${p.rung}` : ""}: ahora no está permitido (${p.why}). Vuelve a la fila, y roba 1.`,
     lastRight: (p) => `✓ ${p.who} ha colocado ${p.card} en ${p.claim}${p.via}: ¡correcto! (${p.size}).`,
@@ -376,6 +392,9 @@ const D = {
     "log.heartbeat": (p) => `${p.who} juega Latido: la física pasa a ser ${p.phys}.`,
     "log.arr": (p) => `${p.who} juega Arritmia: el orden de juego se invierte, y la física pasa a ser Electricidad.`,
     "log.three": (p) => `${p.who} ha colocado 3 cartas: termina el turno.`,
+    "log.block": (p) => `${p.who} juega Bloqueo cardiaco: el siguiente jugador pierde su turno.`,
+    "log.skipped": (p) => `${p.who} pierde el turno (Bloqueo cardiaco).`,
+    "log.echo": (p) => `${p.who} juega Eco y mira en secreto el tamaño de una carta.`,
     "r.over": "La partida ha terminado.",
     "r.wait": "Espera tu turno.",
     "r.three": "Ya has colocado 3 cartas: tu turno ha terminado.",
@@ -390,10 +409,13 @@ const D = {
     "e.notInRow": "Esa carta no está en tu fila.",
     "e.pickRung": "Elige un peldaño para esa carta.",
     "e.cannotThere": "Ahora esa carta no puede ir en ese peldaño.",
+    "e.pickEcho": "Elige una de tus cartas para mirarla.",
     "rule.twin": "Cualquier peldaño y cualquier física; además puedes invertir el orden de juego (con 2 jugadores no cambia nada).",
     "rule.drug": "Cuenta como una carta de molécula: juégala cuando el marcador esté en molécula o célula (en una cadena, justo después de célula). Después el marcador salta a órgano y la física pasa a ser Electricidad: el efecto se ve en el ECG.",
     "rule.arrhythmia": "Juégala en cualquier momento; el marcador no se mueve. El orden de juego se invierte y la física pasa a ser Electricidad. Tu turno continúa.",
     "rule.heartbeat": "La física avanza un paso: de Electricidad a Mecánica, de Mecánica a Fluidos y de Fluidos otra vez a Electricidad. El marcador no se mueve.",
+    "rule.block": "Juégala en cualquier momento; el marcador y la física no cambian. El siguiente jugador pierde su turno. Tu turno continúa.",
+    "rule.echo": "Juégala en cualquier momento: mira el tamaño en el reverso de una de tus cartas y guárdalo en secreto. Tu turno continúa.",
   },
 };
 
@@ -441,6 +463,8 @@ export function cheatHTML() {
   <li><b>Fármaco:</b> ${t("rule.drug")}</li>
   <li><b>Arritmia:</b> ${t("rule.arrhythmia")}</li>
   <li><b>Latido:</b> ${t("rule.heartbeat")}</li>
+  <li><b>Bloqueo cardiaco:</b> ${t("rule.block")}</li>
+  <li><b>Eco:</b> ${t("rule.echo")}</li>
   </ul>
   <p><b>El final:</b> gana el primer jugador que se queda sin cartas.</p></div>`;
   return `<div class="cheat">
@@ -461,6 +485,8 @@ export function cheatHTML() {
   <li><b>Drug:</b> ${t("rule.drug")}</li>
   <li><b>Arrhythmia:</b> ${t("rule.arrhythmia")}</li>
   <li><b>Heartbeat:</b> ${t("rule.heartbeat")}</li>
+  <li><b>Heart block:</b> ${t("rule.block")}</li>
+  <li><b>Echo:</b> ${t("rule.echo")}</li>
   </ul>
   <p><b>The end:</b> the first player with no cards left wins.</p></div>`;
 }
