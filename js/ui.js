@@ -1,10 +1,10 @@
 // The game screen: lobby, scale mat, rows of cards, and controls. Plain DOM, no framework.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=7";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=7";
-import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=7";
-import * as net from "./net.js?v=7";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=8";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=8";
+import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=8";
+import * as net from "./net.js?v=8";
 
-const VERSION = "7"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "8"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
@@ -38,7 +38,7 @@ function renderLobby() {
   const saved = localStorage.getItem("scalecg-name") || "";
   app.innerHTML = `
   <h1>Heart scale card game: online prototype</h1>
-  <p class="sub">Rules v0.6. A bare-minimum prototype for trying the dynamics; the name of the game is still a placeholder. Prototype version ${VERSION}.</p>
+  <p class="sub">Rules v0.7. A bare-minimum prototype for trying the dynamics; the name of the game is still a placeholder. Prototype version ${VERSION}.</p>
   <section class="panel">
     <label>Your name <input id="name" value="${esc(saved)}" placeholder="Your name"></label>
     <label><input type="checkbox" id="hintsBox" ${S.hints ? "checked" : ""}> Show hints: green outlines, where each card may go, and the sizes already seen</label>

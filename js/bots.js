@@ -1,8 +1,8 @@
 // Scripted players (no AI models): the planner of scale_game/simulation/simulate_physics.py.
 // A bot plays a card only where it believes the card fits. Its knowledge level (novice, middle,
 // expert) sets how many sizes it knows at the start; it learns every card that is turned over.
-import { MOLECULE, ORGAN, PHYS, NEXT_BEAT, MAX_CHAIN } from "./cards.js?v=7";
-import { targets } from "./engine.js?v=7";
+import { TOP, MOLECULE, ORGAN, PHYS, NEXT_BEAT, MAX_CHAIN } from "./cards.js?v=8";
+import { targets } from "./engine.js?v=8";
 
 export const LEVEL_POOL = ["novice", "middle", "expert"];
 
@@ -66,7 +66,7 @@ export function bestPlan(st, p) {
         } else if (kind === "twin") {
           const tg = new Set([pos]);
           keys.forEach((kk, j) => {
-            if (nc[j] && kk.key[0] === "element") for (const t of [kk.key[1] - 1, kk.key[1], kk.key[1] + 1]) if (t >= 0 && t <= 8) tg.add(t);
+            if (nc[j] && kk.key[0] === "element") for (const t of [kk.key[1] - 1, kk.key[1], kk.key[1] + 1]) if (t >= 0 && t <= TOP) tg.add(t);
           });
           for (const t of [...tg].sort((x, y) => x - y)) {
             for (const nph of PHYS) {

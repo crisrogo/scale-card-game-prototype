@@ -2,7 +2,7 @@
 // for the first handshake). The host's browser runs the game; the guest sends decisions and
 // receives what its player may see. Nothing is stored anywhere.
 
-const PREFIX = "scalecg-v05-";
+const PREFIX = "scalecg-v07-";
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const PEERJS_URL = "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js";
 

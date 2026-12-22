@@ -1,9 +1,9 @@
-// The rules engine for [Scale game], rules v0.6 (design_notes.md, section 6).
+// The rules engine for [Scale game], rules v0.7 (design_notes.md, section 6).
 // Seeded, so a game can be replayed from its seed. Moves go through decide(state, player, move).
 import {
-  RUNGS, SIZES, MOLECULE, ORGAN, PHYS, PHYS_NAME, NEXT_BEAT, HAND, MAX_CHAIN,
+  RUNGS, SIZES, TOP, MOLECULE, ORGAN, PHYS, PHYS_NAME, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=7";
+} from "./cards.js?v=8";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -23,7 +23,7 @@ function shuffle(a, rng) {
   return a;
 }
 
-const offByOne = (r, rng) => (r === 0 ? 1 : r === 8 ? 7 : r + (rng() < 0.5 ? -1 : 1));
+const offByOne = (r, rng) => (r === 0 ? 1 : r === TOP ? TOP - 1 : r + (rng() < 0.5 ? -1 : 1));
 const difficulty = (name) => (EASY.has(name) ? 0.1 : FAMILIAR.has(name) ? 0.5 : 1.0);
 
 // What a bot believes about each element card: [rung, sure]
@@ -146,15 +146,15 @@ export function targets(st, p, id) {
   if (c.kind === "element") {
     if (t.first) {
       if (c.phys.includes(st.phys)) return { ok: true, rungs: all(), any: true };
-      return { ok: true, rungs: [pos - 1, pos, pos + 1].filter((r) => r >= 0 && r <= 8) };
+      return { ok: true, rungs: [pos - 1, pos, pos + 1].filter((r) => r >= 0 && r <= TOP) };
     }
-    return { ok: true, rungs: [pos - 1, pos + 1].filter((r) => r >= 0 && r <= 8), chain: true };
+    return { ok: true, rungs: [pos - 1, pos + 1].filter((r) => r >= 0 && r <= TOP), chain: true };
   }
   if (c.kind === "twin") return { ok: true, rungs: all(), any: true };
   if (c.kind === "drug") {
     const fits = t.first ? Math.abs(MOLECULE - pos) <= 1 : Math.abs(MOLECULE - pos) === 1;
     if (fits) return { ok: true, rungs: [MOLECULE] };
-    return { ok: false, reason: t.first ? "The marker must be on ion, molecule or cell part." : "In a chain it must come right after ion or cell part." };
+    return { ok: false, reason: t.first ? "The marker must be on molecule or cell part." : "In a chain it must come right after cell part." };
   }
   return { ok: true, rungs: [] };   // arrhythmia, heartbeat
 }
