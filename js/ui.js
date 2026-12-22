@@ -1,10 +1,10 @@
 // The game screen: lobby, scale mat, rows of cards, and controls. Plain DOM, no framework.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=5";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=5";
-import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=5";
-import * as net from "./net.js?v=5";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=6";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=6";
+import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=6";
+import * as net from "./net.js?v=6";
 
-const VERSION = "5"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "6"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
@@ -64,8 +64,8 @@ function cheatBody() {
   <li><b>Right rung:</b> it stays, the marker moves there, and you pick one of its physics for the token.</li>
   <li><b>Wrong rung:</b> back to your row, draw 1, and your turn ends.</li>
   </ul>
-  <p><b>Chain:</b> then up to 2 more cards, each exactly one rung up or down from the last. Or end your turn. At most 3 cards a turn.</p>
-  <p><b>Cannot or will not play:</b> draw 1 and pass.</p>
+  <p><b>Chain:</b> then up to 2 more cards, each exactly one rung up or down from the marker. Or end your turn. At most 3 cards a turn, special cards included. Only a turn’s first card may match the physics.</p>
+  <p><b>Cannot or will not play:</b> draw 1 and pass. When the draw pile runs out, the played cards are shuffled into a new one, except the card under the marker.</p>
   <p><b>Physics:</b> <span class="chip ph-E">Electrical</span> the electrical wave, <span class="chip ph-M">Mechanical</span> the squeeze, <span class="chip ph-F">Fluid</span> the blood flow.</p>
   <p><b>Special cards</b> (not turned over):</p>
   <ul>

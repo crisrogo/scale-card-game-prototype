@@ -40,4 +40,4 @@ After changing any file, run `python bump_version.py` before you commit and push
 
 ## Not in this prototype
 
-The Junior variant (no chains; a card matches the rung or the colour; a wrong card goes back with no draw) and any art.
+The Junior variant (5 cards; no chains; a card matches the rung or the colour; a wrong card goes back with no draw) and any art.

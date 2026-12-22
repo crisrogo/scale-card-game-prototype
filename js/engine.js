@@ -3,7 +3,7 @@
 import {
   RUNGS, SIZES, MOLECULE, ORGAN, PHYS, PHYS_NAME, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=5";
+} from "./cards.js?v=6";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -91,8 +91,9 @@ function endTurn(st) {
 
 function draw(st, p) {
   if (!st.pile.length && st.played.length > 1) {
-    // Reshuffle every played card but the newest one, which stays on the mat.
-    const keep = st.played[st.played.length - 1];
+    // Reshuffle every played card but the card under the marker (the newest card on its rung).
+    const under = st.mat[st.marker];
+    const keep = under.length ? under[under.length - 1] : st.played[st.played.length - 1];
     st.pile = shuffle(st.played.filter((id) => id !== keep), st.rng);
     st.played = keep === undefined ? [] : [keep];
     st.mat = RUNGS.map((_, r) => st.mat[r].filter((id) => id === keep));
