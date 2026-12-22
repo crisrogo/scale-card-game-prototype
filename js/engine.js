@@ -1,11 +1,11 @@
-// The rules engine for [Scale game], rules v0.8 (design_notes.md, section 6).
+// The rules engine for [Scale game], rules v0.9 (design_notes.md, section 6).
 // Seeded, so a game can be replayed from its seed. Moves go through decide(state, player, move).
 // It holds no words: log lines, reasons and errors are keys with plain values, and js/i18n.js
 // turns them into English or Spanish on each player's screen.
 import {
   RUNGS, TOP, MOLECULE, ORGAN, PHYS, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=19";
+} from "./cards.js?v=20";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;

@@ -48,7 +48,7 @@ h1 .right { float: right; font-size: 14px; font-weight: normal; }
 .band.blank { background: #e6e5eb; }
 
 /* the scale mat */
-.mat { display: grid; grid-template-columns: repeat(8, minmax(66px, 1fr)); gap: 6px; }
+.mat { display: grid; grid-template-columns: repeat(7, minmax(66px, 1fr)); gap: 6px; }
 .rung { border: 2px solid #b9b7c2; border-radius: 8px; padding: 6px; min-height: 84px; background: #fff; font-size: 12px; overflow-wrap: break-word; }
 .rung .rn { font-weight: bold; font-size: 14px; }
 .rung .rs { color: #4a4856; font-family: "Courier New", monospace; margin-bottom: 4px; }

@@ -1,21 +1,20 @@
-// The cards of [Scale game], rules v0.8. Names and physics are drafts for review
-// (the same list as CARDS8 in scale_game/simulation/simulate_physics.py).
+// The cards of [Scale game], rules v0.9. Names and physics are drafts for review
+// (the same list as CARDS7 in scale_game/simulation/simulate_physics.py).
 
-export const RUNGS = ["molecule", "organelle", "cell", "tissue", "structure", "chamber", "organ", "body"];
-export const SIZES = ["10 nm", "1 to 2 µm", "100 µm", "1 mm", "1 to 2 cm", "5 cm", "12 cm", "1.7 m"];
+export const RUNGS = ["molecule", "cell", "tissue", "structure", "chamber", "organ", "body"];
+export const SIZES = ["10 nm", "100 µm", "1 mm", "1 to 2 cm", "5 cm", "12 cm", "1.7 m"];
 export const TOP = RUNGS.length - 1;
 export const MOLECULE = 0;
-export const ORGAN = 6;
+export const ORGAN = 5;
 export const PHYS = ["E", "M", "F"];
 export const PHYS_NAME = { E: "Electrical", M: "Mechanical", F: "Fluid" };
 export const NEXT_BEAT = { E: "M", M: "F", F: "E" };
 export const HAND = 7;        // cards dealt to each player
 export const MAX_CHAIN = 3;   // most cards a turn
 
-// 5 element cards a rung: [name, physics]. Electrical on 25 cards, Mechanical on 25, Fluid on 24.
+// 5 element cards a rung: [name, physics]. Electrical on 23 cards, Mechanical on 22, Fluid on 23.
 export const ELEMENTS = [
   [["Nav1.5 channel", "E"], ["hERG channel", "E"], ["connexin 43", "E"], ["ryanodine receptor", "EM"], ["myosin", "M"]],
-  [["mitochondrion", "M"], ["myofibril", "M"], ["T-tubule", "EM"], ["sarcoplasmic reticulum", "E"], ["primary cilium", "F"]],
   [["cardiomyocyte", "EM"], ["pacemaker cell", "E"], ["endothelial cell", "F"], ["smooth muscle cell", "MF"], ["white blood cell", "F"]],
   [["cardiac muscle fibre", "EM"], ["Purkinje fibre", "E"], ["scar tissue", "EM"], ["endocardium", "F"], ["artery wall", "MF"]],
   [["SA node", "E"], ["AV node", "E"], ["mitral valve", "MF"], ["aortic valve", "MF"], ["coronary artery", "F"]],

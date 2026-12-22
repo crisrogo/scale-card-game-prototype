@@ -16,12 +16,12 @@ export function setLang(l) {
 }
 
 const RUNG = {
-  en: ["molecule", "organelle", "cell", "tissue", "structure", "chamber", "organ", "body"],
-  es: ["molécula", "orgánulo", "célula", "tejido", "estructura", "cavidad", "órgano", "cuerpo"],
+  en: ["molecule", "cell", "tissue", "structure", "chamber", "organ", "body"],
+  es: ["molécula", "célula", "tejido", "estructura", "cavidad", "órgano", "cuerpo"],
 };
 const SIZE = {
-  en: ["10 nm", "1 to 2 µm", "100 µm", "1 mm", "1 to 2 cm", "5 cm", "12 cm", "1.7 m"],
-  es: ["10 nm", "1 a 2 µm", "100 µm", "1 mm", "1 a 2 cm", "5 cm", "12 cm", "1,7 m"],
+  en: ["10 nm", "100 µm", "1 mm", "1 to 2 cm", "5 cm", "12 cm", "1.7 m"],
+  es: ["10 nm", "100 µm", "1 mm", "1 a 2 cm", "5 cm", "12 cm", "1,7 m"],
 };
 const PHYS = {
   en: { E: "Electrical", M: "Mechanical", F: "Fluid" },
@@ -35,8 +35,6 @@ const LEVEL = {
 const CARD_ES = {
   "Nav1.5 channel": "canal Nav1.5", "hERG channel": "canal hERG", "connexin 43": "conexina 43",
   "ryanodine receptor": "receptor de rianodina", "myosin": "miosina",
-  "mitochondrion": "mitocondria", "myofibril": "miofibrilla", "T-tubule": "túbulo T",
-  "sarcoplasmic reticulum": "retículo sarcoplásmico", "primary cilium": "cilio primario",
   "cardiomyocyte": "cardiomiocito", "pacemaker cell": "célula marcapasos", "endothelial cell": "célula endotelial",
   "smooth muscle cell": "célula muscular lisa", "white blood cell": "glóbulo blanco",
   "cardiac muscle fibre": "fibra muscular cardiaca", "Purkinje fibre": "fibra de Purkinje", "scar tissue": "tejido cicatricial",
@@ -58,11 +56,6 @@ const DESC = {
     "connexin 43": "Forms the tunnels that pass the electrical signal on.",
     "ryanodine receptor": "Opens to release calcium, the trigger to squeeze.",
     "myosin": "The motor that pulls to make the squeeze.",
-    "mitochondrion": "Makes the energy for every beat.",
-    "myofibril": "A long thread that shortens to make the squeeze.",
-    "T-tubule": "Carries the electrical signal deep inside.",
-    "sarcoplasmic reticulum": "Stores calcium and releases it on every beat.",
-    "primary cilium": "An antenna that feels the blood flowing past.",
     "cardiomyocyte": "Fires and squeezes with every heartbeat.",
     "pacemaker cell": "Fires on its own and sets the pace.",
     "endothelial cell": "Lines the blood vessels and helps the blood flow smoothly.",
@@ -91,11 +84,6 @@ const DESC = {
     "connexin 43": "Forma los túneles que pasan la señal eléctrica.",
     "ryanodine receptor": "Se abre para liberar calcio, la señal para contraerse.",
     "myosin": "El motor que tira para producir la contracción.",
-    "mitochondrion": "Produce la energía de cada latido.",
-    "myofibril": "Un hilo largo que se acorta para producir la contracción.",
-    "T-tubule": "Lleva la señal eléctrica hacia dentro.",
-    "sarcoplasmic reticulum": "Guarda calcio y lo libera en cada latido.",
-    "primary cilium": "Una antena que nota el paso de la sangre.",
     "cardiomyocyte": "Se activa y se contrae en cada latido.",
     "pacemaker cell": "Se activa sola y marca el ritmo.",
     "endothelial cell": "Recubre los vasos sanguíneos y ayuda a que la sangre fluya.",
@@ -132,7 +120,7 @@ const D = {
   en: {
     // lobby
     title: "Heart scale card game: online prototype",
-    sub: (p) => `Rules v0.8. A bare-minimum prototype for trying the dynamics; the name of the game is still a placeholder. Prototype version ${p.v}.`,
+    sub: (p) => `Rules v0.9. A bare-minimum prototype for trying the dynamics; the name of the game is still a placeholder. Prototype version ${p.v}.`,
     language: "Language",
     yourName: "Your name",
     defaultName: "You",
@@ -256,8 +244,8 @@ const D = {
     "r.over": "The game is over.",
     "r.wait": "Wait for your turn.",
     "r.three": "You have placed 3 cards: your turn is over.",
-    "r.drugFirst": "The marker must be on molecule or organelle.",
-    "r.drugChain": "In a chain it must come right after organelle.",
+    "r.drugFirst": "The marker must be on molecule or cell.",
+    "r.drugChain": "In a chain it must come right after cell.",
     "w.first": "a first card goes on the marker’s rung or one up or down, or on any rung if it shares the physics",
     "w.chain": "in a chain, a card goes one rung up or down from the marker",
     "e.notTurn": "It is not your turn.",
@@ -269,13 +257,13 @@ const D = {
     "e.cannotThere": "That card cannot go on that rung now.",
     // special cards
     "rule.twin": "Any rung and any physics; you may also reverse the order of play (with 2 players this changes nothing).",
-    "rule.drug": "Counts as a molecule card: play it when the marker is on molecule or organelle (in a chain, right after organelle). Then the marker jumps to organ and the physics becomes Electrical: the effect shows on the ECG.",
+    "rule.drug": "Counts as a molecule card: play it when the marker is on molecule or cell (in a chain, right after cell). Then the marker jumps to organ and the physics becomes Electrical: the effect shows on the ECG.",
     "rule.arrhythmia": "Play it at any time; the marker stays. The order of play reverses and the physics becomes Electrical. Your turn goes on.",
     "rule.heartbeat": "The physics moves one step: Electrical to Mechanical, Mechanical to Fluid, Fluid back to Electrical. The marker stays.",
   },
   es: {
     title: "Juego de cartas del corazón a escala: prototipo en línea",
-    sub: (p) => `Reglas v0.8. Un prototipo mínimo para probar la dinámica; el nombre del juego aún es provisional. Versión del prototipo: ${p.v}.`,
+    sub: (p) => `Reglas v0.9. Un prototipo mínimo para probar la dinámica; el nombre del juego aún es provisional. Versión del prototipo: ${p.v}.`,
     language: "Idioma",
     yourName: "Tu nombre",
     defaultName: "Tú",
@@ -391,8 +379,8 @@ const D = {
     "r.over": "La partida ha terminado.",
     "r.wait": "Espera tu turno.",
     "r.three": "Ya has colocado 3 cartas: tu turno ha terminado.",
-    "r.drugFirst": "El marcador debe estar en molécula u orgánulo.",
-    "r.drugChain": "En una cadena debe ir justo después de orgánulo.",
+    "r.drugFirst": "El marcador debe estar en molécula o célula.",
+    "r.drugChain": "En una cadena debe ir justo después de célula.",
     "w.first": "la primera carta va en el peldaño del marcador o uno por encima o por debajo, o en cualquier peldaño si comparte la física",
     "w.chain": "en una cadena, la carta va un peldaño por encima o por debajo del marcador",
     "e.notTurn": "No es tu turno.",
@@ -403,7 +391,7 @@ const D = {
     "e.pickRung": "Elige un peldaño para esa carta.",
     "e.cannotThere": "Ahora esa carta no puede ir en ese peldaño.",
     "rule.twin": "Cualquier peldaño y cualquier física; además puedes invertir el orden de juego (con 2 jugadores no cambia nada).",
-    "rule.drug": "Cuenta como una carta de molécula: juégala cuando el marcador esté en molécula u orgánulo (en una cadena, justo después de orgánulo). Después el marcador salta a órgano y la física pasa a ser Electricidad: el efecto se ve en el ECG.",
+    "rule.drug": "Cuenta como una carta de molécula: juégala cuando el marcador esté en molécula o célula (en una cadena, justo después de célula). Después el marcador salta a órgano y la física pasa a ser Electricidad: el efecto se ve en el ECG.",
     "rule.arrhythmia": "Juégala en cualquier momento; el marcador no se mueve. El orden de juego se invierte y la física pasa a ser Electricidad. Tu turno continúa.",
     "rule.heartbeat": "La física avanza un paso: de Electricidad a Mecánica, de Mecánica a Fluidos y de Fluidos otra vez a Electricidad. El marcador no se mueve.",
   },

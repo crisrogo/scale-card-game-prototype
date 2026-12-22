@@ -1,8 +1,8 @@
 // Bot-only games, to check the engine and bots against the Python simulator.
 // In the browser console:  const m = await import("./js/sim.js"); m.runBatch(1000, 3)
 // Compare with scale_game/simulation/results_physics.txt, rules v0.7 (the last variant).
-import { newGame, decide } from "./engine.js?v=19";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=19";
+import { newGame, decide } from "./engine.js?v=20";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=20";
 
 export function runBatch(games = 1000, n = 3, seed = 1) {
   const turns = [];

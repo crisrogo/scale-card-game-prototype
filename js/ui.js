@@ -1,12 +1,12 @@
 // The game screen: lobby, scale mat, played pile, rows of cards, and controls. Plain DOM, no framework.
 // Every word comes from js/i18n.js, in English or Spanish.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=19";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=19";
-import { RUNGS, PHYS, NEXT_BEAT, MAX_CHAIN, MOLECULE } from "./cards.js?v=19";
-import * as net from "./net.js?v=19";
-import { LANGS, getLang, setLang, t, logText, cheatHTML, rungName, sizeOf, physName, physWords, levelName, cardName, cardDesc } from "./i18n.js?v=19";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=20";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=20";
+import { RUNGS, PHYS, NEXT_BEAT, MAX_CHAIN, MOLECULE } from "./cards.js?v=20";
+import * as net from "./net.js?v=20";
+import { LANGS, getLang, setLang, t, logText, cheatHTML, rungName, sizeOf, physName, physWords, levelName, cardName, cardDesc } from "./i18n.js?v=20";
 
-const VERSION = "19"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "20"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
