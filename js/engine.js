@@ -1,9 +1,9 @@
-// The rules engine for [Scale game], rules v0.5 (design_notes.md, section 6).
+// The rules engine for [Scale game], rules v0.6 (design_notes.md, section 6).
 // Seeded, so a game can be replayed from its seed. Moves go through decide(state, player, move).
 import {
   RUNGS, SIZES, MOLECULE, ORGAN, PHYS, PHYS_NAME, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=6";
+} from "./cards.js?v=7";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -195,8 +195,23 @@ export function decide(st, p, d) {
   if (!me.hand.includes(d.card)) return err("That card is not in your row.");
   const c = st.cards[d.card];
   const tg = targets(st, p, d.card);
-  if (!tg.ok) return err(tg.reason);
-  if (["element", "twin", "drug"].includes(c.kind) && !tg.rungs.includes(d.rung)) return err("That card cannot go on that rung now.");
+  const needsRung = ["element", "twin", "drug"].includes(c.kind);
+  if (needsRung && !(Number.isInteger(d.rung) && d.rung >= 0 && d.rung < RUNGS.length)) return err("Pick a rung for that card.");
+  if (!tg.ok && t.placed >= MAX_CHAIN) return err(tg.reason);
+  if (!tg.ok || (needsRung && !tg.rungs.includes(d.rung))) {
+    if (!d.mistakes) return err(tg.ok ? "That card cannot go on that rung now." : tg.reason);
+    // Hints off: a move the rules do not allow is a mistake. The card is not turned over.
+    const why = c.kind === "drug" ? tg.reason
+      : t.first ? "a first card goes on the marker’s rung or one up or down, or on any rung if it shares the physics"
+      : "in a chain, a card goes one rung up or down from the marker";
+    const wasFirstTry = t.placed === 0;
+    draw(st, p);
+    st.last = { who: p, card: c.id, claim: needsRung ? d.rung : null, illegal: true, why };
+    log(st, `${me.name} tries ${c.name}${needsRung && c.kind !== "drug" ? ` on ${RUNGS[d.rung]}` : ""}: not allowed now (${why}). Back to the row, draw 1, and the turn ends.`, "wrong");
+    if (wasFirstTry) st.zero++;
+    endTurn(st);
+    return ok();
+  }
 
   me.hand.splice(me.hand.indexOf(d.card), 1);
   t.placed++;
@@ -247,9 +262,7 @@ export function decide(st, p, d) {
     st.dir *= -1;
     st.phys = "E";
     st.last = { who: p, card: c.id, special: true };
-    log(st, `${me.name} plays Arrhythmia: the order of play reverses, the physics becomes Electrical, and the turn ends.`);
-    if (!checkWin(st, p)) endTurn(st);
-    return ok();
+    log(st, `${me.name} plays Arrhythmia: the order of play reverses, and the physics becomes Electrical.`);
   }
   if (checkWin(st, p)) return ok();
   if (t.placed >= MAX_CHAIN) {
@@ -277,7 +290,8 @@ export function viewFor(st, p) {
     marker: st.marker, phys: st.phys, dir: st.dir,
     turn: st.turn ? { p: st.turn.p, placed: st.turn.placed, first: st.turn.first } : null,
     phase: st.phase, winner: st.winner,
-    last: st.last ? { ...st.last, card: st.last.card !== undefined ? { ...cv(st.last.card), rung: st.cards[st.last.card].rung } : null } : null,
+    // A card turned over shows its size; a move that was not allowed did not turn the card over
+    last: st.last ? { ...st.last, card: st.last.card !== undefined ? { ...cv(st.last.card), rung: st.last.illegal ? cv(st.last.card).rung : st.cards[st.last.card].rung } : null } : null,
     pile: st.pile.length,
     log: st.log.slice(-80),
     targets: tg,

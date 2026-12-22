@@ -1,4 +1,4 @@
-// The cards of [Scale game], rules v0.5. Names and physics are drafts for review
+// The cards of [Scale game], rules v0.6. Names and physics are drafts for review
 // (the same list as scale_game/simulation/simulate_physics.py).
 
 export const RUNGS = ["ion", "molecule", "cell part", "cell", "tissue", "structure", "chamber", "organ", "body"];
@@ -34,7 +34,7 @@ export const SPECIALS = [
 export const SPECIAL_RULE = {
   twin: "Any rung and any physics; you may also reverse the order of play (with 2 players this changes nothing).",
   drug: "Counts as a molecule card: play it when the marker is on ion, molecule or cell part (in a chain, right after ion or cell part). Then the marker jumps to organ and the physics becomes Electrical: the effect shows on the ECG.",
-  arrhythmia: "Play it at any time; the marker stays. The order of play reverses, the physics becomes Electrical, and your turn ends.",
+  arrhythmia: "Play it at any time; the marker stays. The order of play reverses and the physics becomes Electrical. Your turn goes on.",
   heartbeat: "The physics moves one step: Electrical to Mechanical, Mechanical to Fluid, Fluid back to Electrical. The marker stays.",
 };
 

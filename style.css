@@ -78,3 +78,5 @@ header .right { float: right; margin-top: -4px; }
 .lastres.right { border-color: #2e7d32; }
 .lastres.wrong { border-color: #aa151b; border-style: dashed; }
 .error.banner { background: #fff; border: 2px solid #aa151b; border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
+.rung.pick { cursor: pointer; border-style: dashed; }
+.rung.pick:hover { box-shadow: 0 0 0 3px #8a8896; }

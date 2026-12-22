@@ -1,10 +1,10 @@
 // The game screen: lobby, scale mat, rows of cards, and controls. Plain DOM, no framework.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=6";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=6";
-import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=6";
-import * as net from "./net.js?v=6";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=7";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=7";
+import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=7";
+import * as net from "./net.js?v=7";
 
-const VERSION = "6"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "7"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
@@ -13,7 +13,16 @@ const S = {
   selected: null, phys: null, reverse: false,
   timer: null, conn: null, code: "", guest: null, guestIdx: 1,
   settings: null, msg: "", error: "",
+  // Hints: green outlines, where each card may go, and sizes already seen. Off by default, so
+  // you play from memory, and a move the rules do not allow costs a card like a wrong rung.
+  hints: localStorage.getItem("scalecg-hints") === "on",
 };
+
+function setHints(on) {
+  S.hints = on;
+  localStorage.setItem("scalecg-hints", on ? "on" : "off");
+}
+const myTurn = (v) => v && v.phase === "play" && v.turn && v.turn.p === v.you;
 
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const physWords = (ph) => [...ph].map((c) => PHYS_NAME[c]).join(", ");
@@ -29,9 +38,11 @@ function renderLobby() {
   const saved = localStorage.getItem("scalecg-name") || "";
   app.innerHTML = `
   <h1>Heart scale card game: online prototype</h1>
-  <p class="sub">Rules v0.5. A bare-minimum prototype for trying the dynamics; the name of the game is still a placeholder. Prototype version ${VERSION}.</p>
+  <p class="sub">Rules v0.6. A bare-minimum prototype for trying the dynamics; the name of the game is still a placeholder. Prototype version ${VERSION}.</p>
   <section class="panel">
     <label>Your name <input id="name" value="${esc(saved)}" placeholder="Your name"></label>
+    <label><input type="checkbox" id="hintsBox" ${S.hints ? "checked" : ""}> Show hints: green outlines, where each card may go, and the sizes already seen</label>
+    <p class="hint">With hints off you play from memory, as at a real table: a card placed where the rules do not allow it also goes back, and you draw 1. You can switch hints during a game.</p>
   </section>
   <section class="panel">
     <h2>Play against bots</h2>
@@ -49,6 +60,7 @@ function renderLobby() {
     <p class="status">${esc(S.msg)}</p>
   </section>
   <details class="panel"><summary>How to play: the cheat sheet</summary>${cheatBody()}</details>`;
+  document.getElementById("hintsBox").onchange = (e) => setHints(e.target.checked);
   document.getElementById("startBots").onclick = startLocal;
   document.getElementById("create").onclick = createRoom;
   document.getElementById("join").onclick = joinRoomUI;
@@ -265,6 +277,7 @@ function send(d) {
   S.error = "";
   S.selected = null;
   S.reverse = false;
+  if (d.a === "place") d.mistakes = !S.hints;   // hints off: a move the rules do not allow costs a card
   if (S.mode === "guest") { S.conn.send({ t: "decide", d }); render(); return; }
   const r = decide(S.st, S.me, d);
   if (!r.ok) S.error = r.error;
@@ -276,6 +289,7 @@ const band = (ph) => (ph ? `<div class="band">${[...ph].map((c) => `<span class=
 const chip = (ph) => `<span class="chip ph-${ph}">${PHYS_NAME[ph]}</span>`;
 
 function statusFor(v, c) {
+  if (!S.hints) return null;
   const tg = v.targets[c.id];
   if (!tg) return null;
   if (!tg.ok) return { ok: false, text: "✗ " + tg.reason };
@@ -292,7 +306,7 @@ function statusFor(v, c) {
   if (c.kind === "twin") return { ok: true, text: "✓ Any rung and any physics" };
   if (c.kind === "drug") return { ok: true, text: "✓ On molecule: the marker jumps to organ" };
   if (c.kind === "heartbeat") return { ok: true, text: `✓ The physics becomes ${PHYS_NAME[NEXT_BEAT[v.phys]]}` };
-  return { ok: true, text: "✓ Reverses the order; your turn ends" };
+  return { ok: true, text: "✓ Reverses the order; the physics becomes Electrical" };
 }
 
 function cardHTML(v, c, opts = {}) {
@@ -300,24 +314,28 @@ function cardHTML(v, c, opts = {}) {
   const cls = ["card"];
   if (c.kind !== "element") cls.push("special", "k-" + c.kind);
   if (opts.mine && st) cls.push(st.ok ? "ok" : "no");
-  if (opts.click && st && st.ok) cls.push("click");
+  if (opts.click && (S.hints ? st && st.ok : myTurn(v))) cls.push("click");
   if (S.selected === c.id) cls.push("selected");
   const isNew = opts.newCard === c.id ? ` <span class="new">New</span>` : "";
   const sub = c.kind === "element" ? `<div class="small">${physWords(c.phys)}</div>` : `<div class="small">${esc(SPECIAL_RULE[c.kind])}</div>`;
-  const seen = c.kind === "element" && c.rung !== null ? `<div class="seen">Seen: ${RUNGS[c.rung]} (${SIZES[c.rung]})</div>` : "";
+  const seen = S.hints && c.kind === "element" && c.rung !== null ? `<div class="seen">Seen: ${RUNGS[c.rung]} (${SIZES[c.rung]})</div>` : "";
   const stat = st ? `<div class="st ${st.ok ? "ok" : "no"}">${esc(st.text)}</div>` : "";
   return `<div class="${cls.join(" ")}" data-card="${c.id}">${c.kind === "element" ? band(c.phys) : ""}<div class="ct">${esc(c.name)}${isNew}</div>${sub}${seen}${stat}</div>`;
 }
 
 function matHTML(v) {
   const sel = S.selected !== null ? v.targets[S.selected] : null;
+  const selCard = S.selected !== null ? v.players[v.you].hand.find((x) => x.id === S.selected) : null;
   const rungsOk = sel && sel.ok ? new Set(sel.rungs) : new Set();
+  // Hints off: every rung can be picked for a card that needs one; the rules judge the move
+  const pickAll = !S.hints && selCard && (selCard.kind === "element" || selCard.kind === "twin");
   return `<section class="panel"><h2>The scale mat</h2><div class="mat">${RUNGS.map((name, r) => {
     const on = r === v.marker;
-    const tgt = rungsOk.has(r);
+    const tgt = S.hints && rungsOk.has(r);
+    const pick = pickAll;
     const placed = v.mat[r].slice(-3).map((c) => `<div class="mini">${c.kind === "element" ? band(c.phys) : ""}${esc(c.name)}</div>`).join("");
     const more = v.mat[r].length > 3 ? `<div class="small">+${v.mat[r].length - 3} more</div>` : "";
-    return `<div class="rung ${on ? "on" : ""} ${tgt ? "target" : ""}" data-rung="${r}">
+    return `<div class="rung ${on ? "on" : ""} ${tgt ? "target" : ""} ${pick ? "pick" : ""}" data-rung="${r}">
       <div class="rn">${name}</div><div class="rs">${SIZES[r]}</div>
       ${on ? `<div class="mk">Marker</div>${chip(v.phys)}` : ""}
       ${tgt ? `<div class="here">Place here</div>` : ""}
@@ -341,6 +359,7 @@ function lastHTML(v) {
   const who = v.players[l.who].name;
   if (l.special) return `<div class="lastres">${esc(who)} played ${esc(l.card.name)}.</div>`;
   const c = l.card;
+  if (l.illegal) return `<div class="lastres wrong">✗ ${esc(who)} tried ${esc(c.name)}${l.claim !== null && c.kind !== "drug" ? ` on ${RUNGS[l.claim]}` : ""}: not allowed now (${esc(l.why)}). Back to the row, and draw 1.</div>`;
   return l.right
     ? `<div class="lastres right">✓ ${esc(who)} placed ${esc(c.name)} on ${RUNGS[l.claim]}: right (${SIZES[c.rung]}).</div>`
     : `<div class="lastres wrong">✗ ${esc(who)} placed ${esc(c.name)} on ${RUNGS[l.claim]}: wrong. It is ${RUNGS[c.rung]} (${SIZES[c.rung]}).</div>`;
@@ -363,14 +382,14 @@ function actionsHTML(v) {
   if (S.selected !== null) {
     const c = v.players[v.you].hand.find((x) => x.id === S.selected);
     if (c && (c.kind === "element" && c.phys.length > 1)) {
-      sel = `<p>If it is right, the physics becomes: ${[...c.phys].map((p) => `<button class="phbtn ${S.phys === p ? "hl" : ""}" data-ph="${p}">${PHYS_NAME[p]}</button>`).join("")}</p><p>Then click a green rung on the mat.</p>`;
+      sel = `<p>If it is right, the physics becomes: ${[...c.phys].map((p) => `<button class="phbtn ${S.phys === p ? "hl" : ""}" data-ph="${p}">${PHYS_NAME[p]}</button>`).join("")}</p><p>Then click ${S.hints ? "a green rung" : "a rung"} on the mat.</p>`;
     } else if (c && c.kind === "element") {
-      sel = `<p>Now click a green rung on the mat.</p>`;
+      sel = `<p>Now click ${S.hints ? "a green rung" : "a rung"} on the mat.</p>`;
     } else if (c && c.kind === "twin") {
       sel = `<p>Physics: ${PHYS.map((p) => `<button class="phbtn ${S.phys === p ? "hl" : ""}" data-ph="${p}">${PHYS_NAME[p]}</button>`).join("")}
         ${v.players.length > 2 ? `<label class="inline"><input type="checkbox" id="rev" ${S.reverse ? "checked" : ""}> Reverse the order of play</label>` : ""}</p><p>Then click any rung on the mat.</p>`;
     } else if (c && c.kind === "drug") {
-      sel = `<p>Click the molecule rung, or <button id="playsel">Play it</button></p>`;
+      sel = S.hints ? `<p>Click the molecule rung, or <button id="playsel">Play it</button></p>` : `<p><button id="playsel">Play it on molecule</button></p>`;
     } else if (c) {
       sel = `<p><button id="playsel">Play ${esc(c.name)}</button></p>`;
     }
@@ -378,8 +397,10 @@ function actionsHTML(v) {
   return `<section class="panel actions">
     <h2>Your turn: card ${t.placed + 1} of up to ${MAX_CHAIN}</h2>
     ${t.placed === 0
-      ? `<p>Pick a card with a green outline, then a rung. ${okCards.length ? "" : "No card can go anywhere now."}</p>
-         <p class="hint">You only learn a card’s size when it is turned over. On the wrong rung it comes back to your row, and you draw 1.</p>`
+      ? (S.hints
+        ? `<p>Pick a card with a green outline, then a rung. ${okCards.length ? "" : "No card can go anywhere now."}</p>`
+        : `<p>Pick a card, then a rung. Hints are off: a card placed where the rules do not allow it also goes back, and you draw 1.</p>`)
+        + `<p class="hint">You only learn a card’s size when it is turned over. On the wrong rung it comes back to your row, and you draw 1.</p>`
       : `<p>You may place another card, one rung up or down from the marker, or end your turn.</p>`}
     ${sel}
     <p>${t.placed === 0 ? `<button id="draw">Draw 1 and pass</button>` : `<button id="end">End my turn</button>`}
@@ -404,7 +425,7 @@ function render() {
   const others = v.players.map((_, i) => i).filter((i) => i !== v.you);
   app.innerHTML = `
   <header>Heart scale card game · prototype version ${VERSION} · ${S.mode === "local" ? "against bots" : `room ${esc(S.code)}`}
-    <span class="right"><button id="leave2">Leave</button></span></header>
+    <span class="right"><button id="hintsBtn">Hints: ${S.hints ? "on" : "off"}</button><button id="leave2">Leave</button></span></header>
   ${S.error ? `<p class="error banner">${esc(S.error)}</p>` : ""}
   <div class="layout">
     <div class="main">
@@ -425,6 +446,7 @@ function render() {
 function wire(v) {
   const $ = (id) => document.getElementById(id);
   $("leave2").onclick = leave;
+  $("hintsBtn").onclick = () => { setHints(!S.hints); render(); };
   if ($("again")) $("again").onclick = () => (S.mode === "guest" ? S.conn.send({ t: "again" }) : begin());
   if ($("lobby")) $("lobby").onclick = leave;
   if ($("draw")) $("draw").onclick = () => send({ a: "draw" });
@@ -444,7 +466,7 @@ function wire(v) {
     S.reverse = false;
     render();
   }));
-  document.querySelectorAll(".rung.target").forEach((el) => (el.onclick = () => {
+  document.querySelectorAll(".rung.target, .rung.pick").forEach((el) => (el.onclick = () => {
     const rung = parseInt(el.dataset.rung, 10);
     send({ a: "place", card: S.selected, rung, phys: S.phys, reverse: S.reverse });
   }));
