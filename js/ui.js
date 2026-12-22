@@ -1,10 +1,10 @@
 // The game screen: lobby, scale mat, rows of cards, and controls. Plain DOM, no framework.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=8";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=8";
-import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=8";
-import * as net from "./net.js?v=8";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=9";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=9";
+import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=9";
+import * as net from "./net.js?v=9";
 
-const VERSION = "8"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "9"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
@@ -370,7 +370,7 @@ function actionsHTML(v) {
     const w = v.players[v.winner];
     const canAgain = S.mode === "local" || S.mode === "host";
     return `<section class="panel actions"><p class="big">${esc(w.name)} wins!</p>
-      <p>Cards left: ${v.players.map((p) => `${esc(p.name)} ${p.hand.length}`).join(", ")}.</p>
+      <p>Cards left: ${v.players.map((p) => `${esc(p.name)} ${p.count ?? p.hand.length}`).join(", ")}.</p>
       ${canAgain ? `<button id="again">Play again</button>` : `<p class="hint">The host can start a new game.</p>`}
       <button id="lobby">Back to the lobby</button></section>`;
   }
@@ -413,9 +413,14 @@ function rowHTML(v, i) {
   const me = i === v.you;
   const turn = v.turn && v.turn.p === i;
   const label = p.kind === "bot" ? `${esc(p.name)} (bot, ${p.level})` : me ? `${esc(p.name)} (you)` : esc(p.name);
+  const n = p.count ?? p.hand.length;
+  // Other players' cards are hidden during the game: only how many they hold
+  const cards = p.hand.length || n === 0
+    ? p.hand.map((c) => cardHTML(v, c, { mine: me, click: me, newCard: p.newCard })).join("")
+    : Array.from({ length: n }, () => `<div class="cardback" title="Hidden card"></div>`).join("");
   return `<section class="panel row ${turn ? "turn" : ""}">
-    <h3>${label}: ${p.hand.length} card${p.hand.length === 1 ? "" : "s"}${turn ? " · playing now" : ""}</h3>
-    <div class="flex">${p.hand.map((c) => cardHTML(v, c, { mine: me, click: me, newCard: p.newCard })).join("")}</div></section>`;
+    <h3>${label}: ${n} card${n === 1 ? "" : "s"}${turn ? " · playing now" : ""}</h3>
+    <div class="flex">${cards}</div></section>`;
 }
 
 function render() {

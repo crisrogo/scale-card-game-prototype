@@ -1,8 +1,8 @@
 // Scripted players (no AI models): the planner of scale_game/simulation/simulate_physics.py.
 // A bot plays a card only where it believes the card fits. Its knowledge level (novice, middle,
 // expert) sets how many sizes it knows at the start; it learns every card that is turned over.
-import { TOP, MOLECULE, ORGAN, PHYS, NEXT_BEAT, MAX_CHAIN } from "./cards.js?v=8";
-import { targets } from "./engine.js?v=8";
+import { TOP, MOLECULE, ORGAN, PHYS, NEXT_BEAT, MAX_CHAIN } from "./cards.js?v=9";
+import { targets } from "./engine.js?v=9";
 
 export const LEVEL_POOL = ["novice", "middle", "expert"];
 

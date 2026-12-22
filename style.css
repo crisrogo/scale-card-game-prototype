@@ -69,6 +69,7 @@ header .right { float: right; margin-top: -4px; }
 .card.ok { box-shadow: 0 0 0 4px #2e7d32; }
 .card.no { border-style: dashed; }
 .card.selected { outline: 4px solid #aa151b; }
+.cardback { box-sizing: border-box; width: 44px; height: 62px; border: 2px solid #16151c; border-radius: 6px; background: #b9b7c2; }
 .seen { margin-top: 4px; font-size: 11px; font-style: italic; }
 .st { margin-top: 6px; padding: 4px 6px; border-radius: 5px; font-size: 12px; background: #fff; color: #16151c; }
 .st.ok { border: 2px solid #2e7d32; }

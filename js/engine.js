@@ -3,7 +3,7 @@
 import {
   RUNGS, SIZES, TOP, MOLECULE, ORGAN, PHYS, PHYS_NAME, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=8";
+} from "./cards.js?v=9";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -285,7 +285,12 @@ export function viewFor(st, p) {
   if (st.phase === "play" && st.turn && st.turn.p === p) for (const id of st.players[p].hand) tg[id] = targets(st, p, id);
   return {
     you: p,
-    players: st.players.map((q) => ({ name: q.name, kind: q.kind, level: q.level || null, hand: q.hand.map(cv), newCard: q.newCard })),
+    // Other players' cards stay hidden (only how many they hold) until the game ends
+    players: st.players.map((q, i) => {
+      const open = i === p || st.phase !== "play";
+      return { name: q.name, kind: q.kind, level: q.level || null, count: q.hand.length,
+        hand: open ? q.hand.map(cv) : [], newCard: open ? q.newCard : null };
+    }),
     mat: st.mat.map((ids) => ids.map(cv)),
     marker: st.marker, phys: st.phys, dir: st.dir,
     turn: st.turn ? { p: st.turn.p, placed: st.turn.placed, first: st.turn.first } : null,

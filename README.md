@@ -34,6 +34,7 @@ After changing any file, run `python bump_version.py` before you commit and push
 
 ## Differences from a real table
 
+- You see only how many cards the other players hold, never which cards; every hand is shown when the game ends.
 - The screen remembers every size that has been turned over ("Seen" on a card, for every copy of it), even after the draw pile is reshuffled. Players at a real table may forget.
 - The bots remember each card that is turned over, but not that the other copies of it (several hearts, for example) share its size. This matches the Python simulator.
 - If the online guest leaves, a bot plays their seat until they rejoin with the same code.
