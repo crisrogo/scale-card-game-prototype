@@ -1,7 +1,7 @@
 /* Bare minimum: readable boxes, the three physics colours, nothing artistic. */
 body { font-family: Arial, Helvetica, sans-serif; color: #16151c; background: #f4f4f6; margin: 0; }
 #app { max-width: 1500px; margin: 0 auto; padding: 12px 16px 40px; }
-h1 { font-size: 24px; margin: 8px 0; }
+h1 { font-size: 24px; margin: 8px 0; display: flow-root; }
 h2 { font-size: 18px; margin: 4px 0 8px; }
 h3 { font-size: 15px; margin: 2px 0 8px; }
 .sub, .hint, .small { color: #4a4856; font-size: 13px; }
@@ -12,12 +12,15 @@ input, select, button { font: inherit; padding: 4px 8px; }
 button { cursor: pointer; border: 1px solid #16151c; background: #fff; border-radius: 6px; margin: 3px 2px; }
 button:hover:not([disabled]) { background: #16151c; color: #fff; }
 button[disabled] { opacity: 0.4; cursor: default; }
+/* no double-tap zoom on taps, so taps register at once on phones */
+button, .card, .rung, summary { touch-action: manipulation; }
 button.hl { background: #16151c; color: #fff; }
 .or { margin: 0 10px; color: #4a4856; }
 .status { margin: 8px 0; }
 .error { color: #aa151b; font-weight: bold; }
 .big { font-size: 22px; }
-header { background: #16151c; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
+/* flow-root: the header and title hold their floated buttons, so nothing below has to make room */
+header { background: #16151c; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 14px; display: flow-root; }
 header .right { float: right; margin-top: -4px; }
 h1 .right { float: right; font-size: 14px; font-weight: normal; }
 .layout { display: grid; grid-template-columns: 1fr 290px; gap: 12px; align-items: start; }
@@ -46,7 +49,6 @@ h1 .right { float: right; font-size: 14px; font-weight: normal; }
 
 /* the scale mat */
 .mat { display: grid; grid-template-columns: repeat(8, minmax(66px, 1fr)); gap: 6px; }
-@media (max-width: 760px) { .mat { grid-template-columns: repeat(3, 1fr); } }
 .rung { border: 2px solid #b9b7c2; border-radius: 8px; padding: 6px; min-height: 84px; background: #fff; font-size: 12px; overflow-wrap: break-word; }
 .rung .rn { font-weight: bold; font-size: 14px; }
 .rung .rs { color: #4a4856; font-family: "Courier New", monospace; margin-bottom: 4px; }
@@ -88,3 +90,31 @@ h1 .right { float: right; font-size: 14px; font-weight: normal; }
 .error.banner { background: #fff; border: 2px solid #aa151b; border-radius: 8px; padding: 8px 12px; margin: 10px 0; }
 .rung.pick { cursor: pointer; border-style: dashed; }
 .rung.pick:hover { box-shadow: 0 0 0 3px #8a8896; }
+
+/* Phones: the mat as one ladder (body on top, molecule at the bottom, so "one rung up" is up the
+   screen), your cards right under it, 3 to a row, and the turn controls below them. */
+@media (max-width: 640px) {
+  #app { padding: 6px 8px 30px; }
+  header { font-size: 12px; }
+  h1 { font-size: 20px; }
+  .main { display: flex; flex-direction: column; }
+  .main > .lastres { order: 1; }
+  .main > .matpanel { order: 2; }
+  .main > .row.mine { order: 3; }
+  .main > .actpanel { order: 4; }
+  .main > .row.other { order: 5; }
+  .panel { padding: 8px; margin: 8px 0; }
+  .mat { display: flex; flex-direction: column-reverse; gap: 4px; }
+  .rung { min-height: 40px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 6px 8px; }
+  .rung .rn { min-width: 88px; }
+  .rung .rs { margin: 0; min-width: 70px; }
+  .row .flex { gap: 6px; }
+  .row .card { width: calc((100% - 12px) / 3); min-height: 0; padding: 4px 5px; font-size: 11px; }
+  .row .card .ct { font-size: 12px; overflow-wrap: break-word; }
+  .card .desc { font-size: 11px; }
+  .st { font-size: 11px; padding: 3px 4px; }
+  header .right { float: none; display: block; margin-top: 4px; }
+  .pilerow { gap: 4px 10px; flex-wrap: wrap; }
+  .pilerow > .small { flex-basis: 100%; margin-top: 0; }
+  .lastres { font-size: 14px; padding: 6px 8px; }
+}

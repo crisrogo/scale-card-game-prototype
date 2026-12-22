@@ -1,12 +1,12 @@
 // The game screen: lobby, scale mat, played pile, rows of cards, and controls. Plain DOM, no framework.
 // Every word comes from js/i18n.js, in English or Spanish.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=17";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=17";
-import { RUNGS, PHYS, NEXT_BEAT, MAX_CHAIN, MOLECULE } from "./cards.js?v=17";
-import * as net from "./net.js?v=17";
-import { LANGS, getLang, setLang, t, logText, cheatHTML, rungName, sizeOf, physName, physWords, levelName, cardName, cardDesc } from "./i18n.js?v=17";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=19";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=19";
+import { RUNGS, PHYS, NEXT_BEAT, MAX_CHAIN, MOLECULE } from "./cards.js?v=19";
+import * as net from "./net.js?v=19";
+import { LANGS, getLang, setLang, t, logText, cheatHTML, rungName, sizeOf, physName, physWords, levelName, cardName, cardDesc } from "./i18n.js?v=19";
 
-const VERSION = "17"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "19"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
@@ -18,6 +18,8 @@ const S = {
   // Hints: green outlines, where each card may go, and sizes already seen. Off by default, so
   // you play from memory, and a move the rules do not allow costs a card like a wrong rung.
   hints: localStorage.getItem("scalecg-hints") === "on",
+  // The cheat sheet starts open on wide screens and folded on phones; then it stays as the player leaves it
+  cheatOpen: window.innerWidth > 640,
 };
 
 function setHints(on) {
@@ -343,7 +345,7 @@ function matHTML(v) {
   const pile = v.top
     ? `${cardHTML(v, v.top, { top: true })}<p class="small">${esc(t("pileCount", { n: v.playedCount }))}</p>`
     : `<p class="small">${t("pileEmpty")}</p>`;
-  return `<section class="panel"><h2>${t("matTitle")}</h2><div class="mat">${rungs}</div>
+  return `<section class="panel matpanel"><h2>${t("matTitle")}</h2><div class="mat">${rungs}</div>
   <div class="pilerow">
     <div class="pile"><h3>${t("pileTitle")}</h3>${pile}</div>
     <p class="small">${orderText(v)} ${esc(t("drawPile", { n: v.pile }))}</p>
@@ -381,14 +383,14 @@ function actionsHTML(v) {
   if (v.phase === "over") {
     const w = v.players[v.winner];
     const canAgain = S.mode === "local" || S.mode === "host";
-    return `<section class="panel actions"><p class="big">${esc(t("wins", { who: w.name }))}</p>
+    return `<section class="panel actions actpanel"><p class="big">${esc(t("wins", { who: w.name }))}</p>
       <p>${t("cardsLeft")} ${v.players.map((p) => `${esc(p.name)} ${p.count ?? p.hand.length}`).join(", ")}.</p>
       ${canAgain ? `<button id="again">${t("again")}</button>` : `<p class="hint">${t("hostCanStart")}</p>`}
       <button id="lobby">${t("backLobby")}</button></section>`;
   }
   const tn = v.turn;
   const mine = tn && tn.p === v.you;
-  if (!mine) return `<section class="panel"><p>${t("waitingFor")} <b>${esc(v.players[tn.p].name)}</b>${v.players[tn.p].kind === "bot" ? " (bot)" : ""}...</p></section>`;
+  if (!mine) return `<section class="panel actpanel"><p>${t("waitingFor")} <b>${esc(v.players[tn.p].name)}</b>${v.players[tn.p].kind === "bot" ? " (bot)" : ""}...</p></section>`;
   const okCards = v.players[v.you].hand.filter((c) => v.targets[c.id]?.ok);
   const physBtns = (list) => list.map((p) => `<button class="phbtn ${S.phys === p ? "hl" : ""}" data-ph="${p}">${physName(p)}</button>`).join("");
   let sel = "";
@@ -407,7 +409,7 @@ function actionsHTML(v) {
       sel = `<p><button id="playsel">${esc(t("playCard", { card: cardName(c.name) }))}</button></p>`;
     }
   }
-  return `<section class="panel actions">
+  return `<section class="panel actions actpanel">
     <h2>${t("yourTurn", { k: tn.placed + 1, max: MAX_CHAIN })}</h2>
     ${tn.placed === 0
       ? (S.hints
@@ -431,7 +433,7 @@ function rowHTML(v, i) {
   const cards = p.hand.length || n === 0
     ? p.hand.map((c) => cardHTML(v, c, { mine: me, click: me, newCard: p.newCard })).join("")
     : Array.from({ length: n }, () => `<div class="cardback" title="${t("hidden")}"></div>`).join("");
-  return `<section class="panel row ${turn ? "turn" : ""}">
+  return `<section class="panel row ${me ? "mine" : "other"} ${turn ? "turn" : ""}">
     <h3>${label}: ${t("nCards", { n })}${turn ? t("playingNow") : ""}</h3>
     <div class="flex">${cards}</div></section>`;
 }
@@ -455,7 +457,7 @@ function render() {
       ${others.map((i) => rowHTML(v, i)).join("")}
     </div>
     <aside class="side">
-      <section class="panel">${cheatHTML()}</section>
+      <details id="cheatBox" class="panel" ${S.cheatOpen ? "open" : ""}><summary>${t("cheatSummary")}</summary>${cheatHTML()}</details>
       <section class="panel log"><h3>${t("logTitle")}</h3><ul>${v.log.slice().reverse().map((e) => `<li class="${e.cls}">${esc(logText(e))}</li>`).join("")}</ul></section>
     </aside>
   </div>`;
@@ -466,6 +468,7 @@ function wire(v) {
   const $ = (id) => document.getElementById(id);
   $("leave2").onclick = leave;
   $("langGame").onclick = switchLang;
+  $("cheatBox").ontoggle = (e) => { S.cheatOpen = e.target.open; };
   $("hintsBtn").onclick = () => { setHints(!S.hints); render(); };
   if ($("again")) $("again").onclick = () => (S.mode === "guest" ? S.conn.send({ t: "again" }) : begin());
   if ($("lobby")) $("lobby").onclick = leave;
