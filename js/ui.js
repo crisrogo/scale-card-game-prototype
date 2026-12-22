@@ -1,10 +1,10 @@
 // The game screen: lobby, scale mat, rows of cards, and controls. Plain DOM, no framework.
-import { newGame, decide, viewFor } from "./engine.js?v=4";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=4";
-import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=4";
-import * as net from "./net.js?v=4";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=5";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=5";
+import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=5";
+import * as net from "./net.js?v=5";
 
-const VERSION = "4"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "5"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
@@ -112,7 +112,20 @@ async function createRoom() {
       onOpen: () => { S.mode = "host-wait"; S.me = 0; S.hostName = name; renderHostWait(); },
       onGuest: () => { S.msg = "A player connected."; },
       onData: (m) => hostReceive(m),
-      onClose: () => { S.error = "The other player has left the room."; if (S.mode === "host") render(); else renderHostWait(); },
+      onClose: () => {
+        if (S.mode === "host" && S.st) {
+          // A bot takes the guest's seat, so the game never waits for someone who has gone
+          if (S.st.players[S.guestIdx].kind === "remote") seatToBot(S.st, S.guestIdx);
+          S.settings.players[S.guestIdx] = botPlayer(1 + S.settings.players.filter((p) => p.kind === "bot").length);
+          S.guestGone = true;
+          S.error = `${S.guest} has left the room: a bot plays the seat. They can rejoin with the same code.`;
+          refresh();
+        } else {
+          S.guest = null;
+          S.error = "The other player has left the room.";
+          if (S.mode === "host-wait") renderHostWait();
+        }
+      },
       onError: (e) => {
         if (e.type === "unavailable-id") { S.conn?.close(); createRoom(); return; }
         S.msg = "Connection problem: " + (e.message || e.type);
@@ -142,6 +155,15 @@ function renderHostWait() {
 
 function hostReceive(m) {
   if (m.t === "hello") {
+    if (S.mode === "host" && S.st) {
+      // The guest rejoined a running game: give the seat back and send what they may see
+      if (S.guestGone && S.st.players[S.guestIdx].kind === "bot") seatToRemote(S.st, S.guestIdx);
+      S.settings.players[S.guestIdx] = { name: S.st.players[S.guestIdx].name, kind: "remote" };
+      S.guestGone = false;
+      S.error = "";
+      refresh();
+      return;
+    }
     S.guest = String(m.name || "Guest").slice(0, 24);
     S.error = "";
     if (S.mode === "host-wait") renderHostWait();
@@ -185,9 +207,13 @@ async function joinRoomUI() {
       onData: (m) => {
         if (m.t === "view") { S.mode = "guest"; S.view = m.view; S.me = m.view.you; S.error = ""; if (S.selected !== null && !S.view.players[S.me].hand.some((c) => c.id === S.selected)) S.selected = null; render(); }
         else if (m.t === "error") { S.error = m.error; render(); }
-        else if (m.t === "full") { S.msg = "That room already has two players."; S.mode = "lobby"; renderLobby(); }
+        else if (m.t === "full") { S.mode = "lobby"; S.msg = "That room already has two players."; S.conn?.close(); S.conn = null; renderLobby(); }
       },
-      onClose: () => { S.error = "The host has left the room."; if (S.mode === "guest") render(); else { S.mode = "lobby"; S.msg = S.error; renderLobby(); } },
+      onClose: () => {
+        if (S.mode === "lobby") return;   // already back in the lobby, with its own message
+        S.error = "The host has left the room.";
+        if (S.mode === "guest") render(); else { S.mode = "lobby"; S.msg = S.error; renderLobby(); }
+      },
       onError: (e) => {
         clearTimeout(timeout);
         S.msg = e.type === "peer-unavailable" ? `There is no room ${code}. Check the code.` : "Connection problem: " + (e.message || e.type);
@@ -259,8 +285,9 @@ function statusFor(v, c) {
     return { ok: false, text: `✗ Seen: it goes on ${RUNGS[c.rung]}, out of reach now` };
   }
   if (c.kind === "element") {
-    if (tg.any) return { ok: true, text: `✓ It shares ${PHYS_NAME[v.phys]}: any rung` };
-    return { ok: true, text: `✓ ${tg.chain ? "Next in the chain" : "Rungs"}: ${tg.rungs.map((r) => RUNGS[r]).join(", ")}` };
+    // A guess: the size is unknown until the card is turned over, so no tick
+    if (tg.any) return { ok: true, text: `It shares ${PHYS_NAME[v.phys]}: try it on any rung (it must be its own)` };
+    return { ok: true, text: `${tg.chain ? "Next in the chain, try" : "Try it on"}: ${tg.rungs.map((r) => RUNGS[r]).join(", ")}` };
   }
   if (c.kind === "twin") return { ok: true, text: "✓ Any rung and any physics" };
   if (c.kind === "drug") return { ok: true, text: "✓ On molecule: the marker jumps to organ" };
@@ -341,7 +368,7 @@ function actionsHTML(v) {
       sel = `<p>Now click a green rung on the mat.</p>`;
     } else if (c && c.kind === "twin") {
       sel = `<p>Physics: ${PHYS.map((p) => `<button class="phbtn ${S.phys === p ? "hl" : ""}" data-ph="${p}">${PHYS_NAME[p]}</button>`).join("")}
-        <label class="inline"><input type="checkbox" id="rev" ${S.reverse ? "checked" : ""}> Reverse the order of play</label></p><p>Then click any rung on the mat.</p>`;
+        ${v.players.length > 2 ? `<label class="inline"><input type="checkbox" id="rev" ${S.reverse ? "checked" : ""}> Reverse the order of play</label>` : ""}</p><p>Then click any rung on the mat.</p>`;
     } else if (c && c.kind === "drug") {
       sel = `<p>Click the molecule rung, or <button id="playsel">Play it</button></p>`;
     } else if (c) {
@@ -351,12 +378,12 @@ function actionsHTML(v) {
   return `<section class="panel actions">
     <h2>Your turn: card ${t.placed + 1} of up to ${MAX_CHAIN}</h2>
     ${t.placed === 0
-      ? `<p>Pick a card with a green outline, then a rung. ${okCards.length ? "" : "No card can go anywhere now."}</p>`
+      ? `<p>Pick a card with a green outline, then a rung. ${okCards.length ? "" : "No card can go anywhere now."}</p>
+         <p class="hint">You only learn a card’s size when it is turned over. On the wrong rung it comes back to your row, and you draw 1.</p>`
       : `<p>You may place another card, one rung up or down from the marker, or end your turn.</p>`}
     ${sel}
     <p>${t.placed === 0 ? `<button id="draw">Draw 1 and pass</button>` : `<button id="end">End my turn</button>`}
     ${S.selected !== null ? `<button id="unsel">Cancel</button>` : ""}</p>
-    ${S.error ? `<p class="error">${esc(S.error)}</p>` : ""}
   </section>`;
 }
 
@@ -378,6 +405,7 @@ function render() {
   app.innerHTML = `
   <header>Heart scale card game · prototype version ${VERSION} · ${S.mode === "local" ? "against bots" : `room ${esc(S.code)}`}
     <span class="right"><button id="leave2">Leave</button></span></header>
+  ${S.error ? `<p class="error banner">${esc(S.error)}</p>` : ""}
   <div class="layout">
     <div class="main">
       ${lastHTML(v)}

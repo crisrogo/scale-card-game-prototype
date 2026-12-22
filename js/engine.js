@@ -3,7 +3,7 @@
 import {
   RUNGS, SIZES, MOLECULE, ORGAN, PHYS, PHYS_NAME, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=4";
+} from "./cards.js?v=5";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -46,7 +46,9 @@ function makeBeliefs(level, cards, rng) {
 export function newGame(cfg) {
   const seed = cfg.seed ?? Math.floor(Math.random() * 2 ** 31);
   const rng = rngFrom(seed);
-  const deck = makeDeck();
+  // Number the cards in a random order, so an id says nothing about a card's rung
+  const deck = shuffle(makeDeck(), rng);
+  deck.forEach((c, i) => (c.id = i));
   const cards = {};
   deck.forEach((c) => (cards[c.id] = { ...c, revealed: false }));
   const st = {
@@ -88,7 +90,7 @@ function endTurn(st) {
 }
 
 function draw(st, p) {
-  if (!st.pile.length) {
+  if (!st.pile.length && st.played.length > 1) {
     // Reshuffle every played card but the newest one, which stays on the mat.
     const keep = st.played[st.played.length - 1];
     st.pile = shuffle(st.played.filter((id) => id !== keep), st.rng);
@@ -107,6 +109,26 @@ function draw(st, p) {
 function learnAll(st, c) {
   c.revealed = true;
   for (const p of st.players) if (p.belief) p.belief[c.id] = [c.rung, true];
+}
+
+// A player left an online game: a bot (middle level) takes the seat. It knows what has been turned over.
+export function seatToBot(st, i) {
+  const p = st.players[i];
+  p.kind = "bot";
+  p.level = "middle";
+  p.belief = makeBeliefs("middle", Object.values(st.cards), st.rng);
+  for (const c of Object.values(st.cards)) if (c.revealed && c.kind === "element") p.belief[c.id] = [c.rung, true];
+  p.plan = null;
+  log(st, `${p.name} has left: a bot plays the seat from now on.`);
+}
+
+// The player came back: the seat is theirs again.
+export function seatToRemote(st, i) {
+  const p = st.players[i];
+  p.kind = "remote";
+  delete p.belief;
+  delete p.level;
+  log(st, `${p.name} is back and plays the seat again.`);
 }
 
 const all = () => RUNGS.map((_, r) => r);
@@ -154,7 +176,7 @@ export function decide(st, p, d) {
   if (t.p !== p) return err("It is not your turn.");
   const me = st.players[p];
   if (d.a === "draw") {
-    if (t.placed > 0) return err("You have already placed a card this turn: end your turn instead.");
+    if (t.placed > 0) return err("You have already placed a card this turn, so end your turn.");
     const got = draw(st, p);
     st.zero++;
     st.last = null;
@@ -238,9 +260,12 @@ export function decide(st, p, d) {
 
 // What player p may see. Nobody knows a card's rung until it is turned over.
 export function viewFor(st, p) {
+  // Copies of a card share a size: once one heart is turned over, every heart is known
+  const seenNames = new Set(Object.values(st.cards).filter((c) => c.revealed && c.kind === "element").map((c) => c.name));
   const cv = (id) => {
     const c = st.cards[id];
-    return { id, kind: c.kind, name: cardName(c), phys: c.phys, rung: c.revealed ? c.rung : null };
+    const known = c.revealed || (c.kind === "element" && seenNames.has(c.name));
+    return { id, kind: c.kind, name: cardName(c), phys: c.phys, rung: known ? c.rung : null };
   };
   const tg = {};
   if (st.phase === "play" && st.turn && st.turn.p === p) for (const id of st.players[p].hand) tg[id] = targets(st, p, id);

@@ -33,9 +33,9 @@ export const SPECIALS = [
 
 export const SPECIAL_RULE = {
   twin: "Any rung and any physics; you may also reverse the order of play.",
-  drug: "Goes on molecule. Then the marker jumps to organ and the physics becomes Electrical: the effect shows on the ECG.",
+  drug: "Counts as a molecule card: play it when the marker is on ion, molecule or cell part (in a chain, right after ion or cell part). Then the marker jumps to organ and the physics becomes Electrical: the effect shows on the ECG.",
   arrhythmia: "The order of play reverses, the physics becomes Electrical, and your turn ends.",
-  heartbeat: "The physics moves one step: Electrical, then Mechanical, then Fluid. The marker stays.",
+  heartbeat: "The physics moves one step: Electrical to Mechanical, Mechanical to Fluid, Fluid back to Electrical. The marker stays.",
 };
 
 // What the bots know (assumptions, as in the simulator)

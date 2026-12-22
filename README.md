@@ -32,6 +32,12 @@ then open http://localhost:8766. (The page uses JavaScript modules, so it must b
 
 After changing any file, run `python bump_version.py` before you commit and push. It gives every file a new version number (`?v=N` in each address, and the version shown in the lobby), so browsers load the new copies at once.
 
+## Differences from a real table
+
+- The screen remembers every size that has been turned over ("Seen" on a card, for every copy of it), even after the draw pile is reshuffled. Players at a real table may forget.
+- The bots remember each card that is turned over, but not that the other copies of it (several hearts, for example) share its size. This matches the Python simulator.
+- If the online guest leaves, a bot plays their seat until they rejoin with the same code.
+
 ## Not in this prototype
 
 The Junior variant (no chains; a card matches the rung or the colour; a wrong card goes back with no draw) and any art.
