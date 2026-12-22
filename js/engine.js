@@ -3,7 +3,7 @@
 import {
   RUNGS, SIZES, TOP, MOLECULE, ORGAN, PHYS, PHYS_NAME, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=9";
+} from "./cards.js?v=12";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -154,7 +154,7 @@ export function targets(st, p, id) {
   if (c.kind === "drug") {
     const fits = t.first ? Math.abs(MOLECULE - pos) <= 1 : Math.abs(MOLECULE - pos) === 1;
     if (fits) return { ok: true, rungs: [MOLECULE] };
-    return { ok: false, reason: t.first ? "The marker must be on molecule or cell part." : "In a chain it must come right after cell part." };
+    return { ok: false, reason: t.first ? "The marker must be on molecule or organelle." : "In a chain it must come right after organelle." };
   }
   return { ok: true, rungs: [] };   // arrhythmia, heartbeat
 }

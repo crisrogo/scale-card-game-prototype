@@ -1,7 +1,7 @@
 // The cards of [Scale game], rules v0.7. Names and physics are drafts for review
 // (the same list as CARDS8 in scale_game/simulation/simulate_physics.py).
 
-export const RUNGS = ["molecule", "cell part", "cell", "tissue", "structure", "chamber", "organ", "body"];
+export const RUNGS = ["molecule", "organelle", "cell", "tissue", "structure", "chamber", "organ", "body"];
 export const SIZES = ["10 nm", "1 to 2 µm", "100 µm", "1 mm", "1 to 2 cm", "5 cm", "12 cm", "1.7 m"];
 export const TOP = RUNGS.length - 1;
 export const MOLECULE = 0;
@@ -15,7 +15,7 @@ export const MAX_CHAIN = 3;   // most cards a turn
 // 5 element cards a rung: [name, physics]. Electrical on 25 cards, Mechanical on 25, Fluid on 24.
 export const ELEMENTS = [
   [["Nav1.5 channel", "E"], ["hERG channel", "E"], ["connexin 43", "E"], ["ryanodine receptor", "EM"], ["myosin", "M"]],
-  [["sarcomere", "M"], ["myofibril", "M"], ["T-tubule", "EM"], ["gap junction", "E"], ["platelet", "F"]],
+  [["sarcomere", "M"], ["myofibril", "M"], ["T-tubule", "EM"], ["gap junction", "E"], ["primary cilium", "F"]],
   [["cardiomyocyte", "EM"], ["pacemaker cell", "E"], ["endothelial cell", "F"], ["smooth muscle cell", "MF"], ["white blood cell", "F"]],
   [["cardiac muscle fibre", "EM"], ["Purkinje fibre", "E"], ["scar tissue", "EM"], ["endocardium", "F"], ["artery wall", "MF"]],
   [["SA node", "E"], ["AV node", "E"], ["mitral valve", "MF"], ["aortic valve", "MF"], ["coronary artery", "F"]],
@@ -33,7 +33,7 @@ export const SPECIALS = [
 
 export const SPECIAL_RULE = {
   twin: "Any rung and any physics; you may also reverse the order of play (with 2 players this changes nothing).",
-  drug: "Counts as a molecule card: play it when the marker is on molecule or cell part (in a chain, right after cell part). Then the marker jumps to organ and the physics becomes Electrical: the effect shows on the ECG.",
+  drug: "Counts as a molecule card: play it when the marker is on molecule or organelle (in a chain, right after organelle). Then the marker jumps to organ and the physics becomes Electrical: the effect shows on the ECG.",
   arrhythmia: "Play it at any time; the marker stays. The order of play reverses and the physics becomes Electrical. Your turn goes on.",
   heartbeat: "The physics moves one step: Electrical to Mechanical, Mechanical to Fluid, Fluid back to Electrical. The marker stays.",
 };

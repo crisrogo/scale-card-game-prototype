@@ -1,10 +1,10 @@
 // The game screen: lobby, scale mat, rows of cards, and controls. Plain DOM, no framework.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=9";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=9";
-import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=9";
-import * as net from "./net.js?v=9";
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=12";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=12";
+import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=12";
+import * as net from "./net.js?v=12";
 
-const VERSION = "9"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "12"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
