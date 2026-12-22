@@ -1,9 +1,11 @@
-// The rules engine for [Scale game], rules v0.7 (design_notes.md, section 6).
+// The rules engine for [Scale game], rules v0.8 (design_notes.md, section 6).
 // Seeded, so a game can be replayed from its seed. Moves go through decide(state, player, move).
+// It holds no words: log lines, reasons and errors are keys with plain values, and js/i18n.js
+// turns them into English or Spanish on each player's screen.
 import {
-  RUNGS, SIZES, TOP, MOLECULE, ORGAN, PHYS, PHYS_NAME, NEXT_BEAT, HAND, MAX_CHAIN,
+  RUNGS, TOP, MOLECULE, ORGAN, PHYS, NEXT_BEAT, HAND, MAX_CHAIN,
   LEVELS, EASY, FAMILIAR, makeDeck,
-} from "./cards.js?v=14";
+} from "./cards.js?v=16";
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -54,8 +56,7 @@ export function newGame(cfg) {
   const st = {
     seed, rng, cards,
     pile: shuffle(deck.map((c) => c.id), rng),
-    played: [],
-    mat: RUNGS.map(() => []),
+    played: [],   // the played pile: the last card is on top
     marker: 0, phys: "E", dir: 1,
     players: cfg.players.map((p) => ({ ...p, hand: [], newCard: null })),
     turn: null, phase: "play", winner: null, last: null,
@@ -66,13 +67,13 @@ export function newGame(cfg) {
   st.phys = PHYS[Math.floor(rng() * PHYS.length)];
   st.players.forEach((p) => { if (p.kind === "bot") p.belief = makeBeliefs(p.level, deck, rng); });
   const first = Math.floor(rng() * st.players.length);
-  log(st, `New game. The marker starts on ${RUNGS[st.marker]}, and the physics token shows ${PHYS_NAME[st.phys]}. ${st.players[first].name} starts.`);
+  log(st, "log.new", { rung: st.marker, phys: st.phys, who: st.players[first].name });
   startTurn(st, first);
   return st;
 }
 
-function log(st, text, cls = "") {
-  st.log.push({ text, cls });
+function log(st, k, p = {}, cls = "") {
+  st.log.push({ k, p, cls });
   if (st.log.length > 200) st.log.shift();
 }
 
@@ -91,13 +92,11 @@ function endTurn(st) {
 
 function draw(st, p) {
   if (!st.pile.length && st.played.length > 1) {
-    // Reshuffle every played card but the card under the marker (the newest card on its rung).
-    const under = st.mat[st.marker];
-    const keep = under.length ? under[under.length - 1] : st.played[st.played.length - 1];
-    st.pile = shuffle(st.played.filter((id) => id !== keep), st.rng);
-    st.played = keep === undefined ? [] : [keep];
-    st.mat = RUNGS.map((_, r) => st.mat[r].filter((id) => id === keep));
-    log(st, "The draw pile ran out: the played cards are shuffled into a new one.");
+    // Reshuffle every played card but the top card of the played pile
+    const keep = st.played[st.played.length - 1];
+    st.pile = shuffle(st.played.slice(0, -1), st.rng);
+    st.played = [keep];
+    log(st, "log.reshuffle");
   }
   if (!st.pile.length) return null;
   const id = st.pile.pop();
@@ -120,7 +119,7 @@ export function seatToBot(st, i) {
   p.belief = makeBeliefs("middle", Object.values(st.cards), st.rng);
   for (const c of Object.values(st.cards)) if (c.revealed && c.kind === "element") p.belief[c.id] = [c.rung, true];
   p.plan = null;
-  log(st, `${p.name} has left: a bot plays the seat from now on.`);
+  log(st, "log.left", { who: p.name });
 }
 
 // The player came back: the seat is theirs again.
@@ -129,7 +128,7 @@ export function seatToRemote(st, i) {
   p.kind = "remote";
   delete p.belief;
   delete p.level;
-  log(st, `${p.name} is back and plays the seat again.`);
+  log(st, "log.back", { who: p.name });
 }
 
 const all = () => RUNGS.map((_, r) => r);
@@ -139,9 +138,9 @@ const err = (error) => ({ ok: false, error });
 // Where can player p put card id now? { ok, rungs, any, reason }
 export function targets(st, p, id) {
   const c = st.cards[id], t = st.turn;
-  if (st.phase !== "play") return { ok: false, reason: "The game is over." };
-  if (!t || t.p !== p) return { ok: false, reason: "Wait for your turn." };
-  if (t.placed >= MAX_CHAIN) return { ok: false, reason: "You have placed 3 cards: your turn is over." };
+  if (st.phase !== "play") return { ok: false, reason: "r.over" };
+  if (!t || t.p !== p) return { ok: false, reason: "r.wait" };
+  if (t.placed >= MAX_CHAIN) return { ok: false, reason: "r.three" };
   const pos = st.marker;
   if (c.kind === "element") {
     if (t.first) {
@@ -154,60 +153,56 @@ export function targets(st, p, id) {
   if (c.kind === "drug") {
     const fits = t.first ? Math.abs(MOLECULE - pos) <= 1 : Math.abs(MOLECULE - pos) === 1;
     if (fits) return { ok: true, rungs: [MOLECULE] };
-    return { ok: false, reason: t.first ? "The marker must be on molecule or organelle." : "In a chain it must come right after organelle." };
+    return { ok: false, reason: t.first ? "r.drugFirst" : "r.drugChain" };
   }
   return { ok: true, rungs: [] };   // arrhythmia, heartbeat
 }
-
-const cardName = (c) => (c.kind === "element" ? c.name : c.name);
 
 function checkWin(st, p) {
   if (st.players[p].hand.length) return false;
   st.phase = "over";
   st.winner = p;
   st.turn = null;
-  log(st, `${st.players[p].name} has no cards left and wins!`, "win");
+  log(st, "log.win", { who: st.players[p].name }, "win");
   return true;
 }
 
 // move: { a: "place", card, rung, phys, reverse } | { a: "draw" } | { a: "end" }
 export function decide(st, p, d) {
-  if (st.phase !== "play") return err("The game is over.");
+  if (st.phase !== "play") return err("r.over");
   const t = st.turn;
-  if (t.p !== p) return err("It is not your turn.");
+  if (t.p !== p) return err("e.notTurn");
   const me = st.players[p];
   if (d.a === "draw") {
-    if (t.placed > 0) return err("You have already placed a card this turn, so end your turn.");
+    if (t.placed > 0) return err("e.placedEnd");
     const got = draw(st, p);
     st.zero++;
     st.last = null;
-    log(st, `${me.name} cannot or will not play, and draws 1${got === null ? " (the pile is empty)" : ""}.`);
+    log(st, "log.draw", { who: me.name, empty: got === null });
     endTurn(st);
     return ok();
   }
   if (d.a === "end") {
-    if (t.placed === 0) return err("Place a card first, or draw 1 and pass.");
-    log(st, `${me.name} ends the turn.`);
+    if (t.placed === 0) return err("e.placeFirst");
+    log(st, "log.end", { who: me.name });
     endTurn(st);
     return ok();
   }
-  if (d.a !== "place") return err("Unknown move.");
-  if (!me.hand.includes(d.card)) return err("That card is not in your row.");
+  if (d.a !== "place") return err("e.unknown");
+  if (!me.hand.includes(d.card)) return err("e.notInRow");
   const c = st.cards[d.card];
   const tg = targets(st, p, d.card);
   const needsRung = ["element", "twin", "drug"].includes(c.kind);
-  if (needsRung && !(Number.isInteger(d.rung) && d.rung >= 0 && d.rung < RUNGS.length)) return err("Pick a rung for that card.");
+  if (needsRung && !(Number.isInteger(d.rung) && d.rung >= 0 && d.rung < RUNGS.length)) return err("e.pickRung");
   if (!tg.ok && t.placed >= MAX_CHAIN) return err(tg.reason);
   if (!tg.ok || (needsRung && !tg.rungs.includes(d.rung))) {
-    if (!d.mistakes) return err(tg.ok ? "That card cannot go on that rung now." : tg.reason);
+    if (!d.mistakes) return err(tg.ok ? "e.cannotThere" : tg.reason);
     // Hints off: a move the rules do not allow is a mistake. The card is not turned over.
-    const why = c.kind === "drug" ? tg.reason
-      : t.first ? "a first card goes on the marker’s rung or one up or down, or on any rung if it shares the physics"
-      : "in a chain, a card goes one rung up or down from the marker";
+    const why = c.kind === "drug" ? tg.reason : t.first ? "w.first" : "w.chain";
     const wasFirstTry = t.placed === 0;
     draw(st, p);
     st.last = { who: p, card: c.id, claim: needsRung ? d.rung : null, illegal: true, why };
-    log(st, `${me.name} tries ${c.name}${needsRung && c.kind !== "drug" ? ` on ${RUNGS[d.rung]}` : ""}: not allowed now (${why}). Back to the row, draw 1, and the turn ends.`, "wrong");
+    log(st, "log.illegal", { who: me.name, card: c.name, rung: needsRung && c.kind !== "drug" ? d.rung : null, why }, "wrong");
     if (wasFirstTry) st.zero++;
     endTurn(st);
     return ok();
@@ -221,55 +216,49 @@ export function decide(st, p, d) {
   if (c.kind === "element") {
     learnAll(st, c);
     // More than one rung from the marker: only a first card that shares the physics may go there
-    const via = Math.abs(d.rung - st.marker) > 1 ? PHYS_NAME[st.phys] : null;
-    const why = via ? ` (it shares ${via}, so it may go on any rung)` : "";
+    const via = Math.abs(d.rung - st.marker) > 1 ? st.phys : null;
     if (c.rung !== d.rung) {
       me.hand.push(c.id);
       const got = draw(st, p);
       st.last = { who: p, card: c.id, claim: d.rung, right: false, via };
-      log(st, `${me.name} places ${c.name} on ${RUNGS[d.rung]}${why}. Turned over: it is ${RUNGS[c.rung]} (${SIZES[c.rung]}). Back to the row, draw 1, and the turn ends.`, "wrong");
+      log(st, "log.wrong", { who: me.name, card: c.name, claim: d.rung, via, real: c.rung }, "wrong");
       if (wasFirst) st.zero++;
       endTurn(st);
       return ok();
     }
-    st.mat[d.rung].push(c.id);
     st.played.push(c.id);
     st.marker = d.rung;
     st.phys = c.phys.includes(d.phys) ? d.phys : c.phys[0];
     st.last = { who: p, card: c.id, claim: d.rung, right: true, via };
-    log(st, `${me.name} places ${c.name} on ${RUNGS[d.rung]}${why}: right (${SIZES[c.rung]}). Physics: ${PHYS_NAME[st.phys]}.`, "right");
+    log(st, "log.right", { who: me.name, card: c.name, claim: d.rung, via, real: c.rung, phys: st.phys }, "right");
   } else if (c.kind === "twin") {
-    st.mat[d.rung].push(c.id);
     st.played.push(c.id);
     st.marker = d.rung;
     if (PHYS.includes(d.phys)) st.phys = d.phys;
     if (d.reverse) st.dir *= -1;
     st.last = { who: p, card: c.id, special: true };
-    log(st, `${me.name} plays the Digital Twin: marker to ${RUNGS[d.rung]}, physics ${PHYS_NAME[st.phys]}${d.reverse ? ", and the order of play reverses" : ""}.`);
+    log(st, "log.twin", { who: me.name, rung: d.rung, phys: st.phys, rev: !!d.reverse });
   } else if (c.kind === "drug") {
-    st.mat[MOLECULE].push(c.id);
     st.played.push(c.id);
     st.marker = ORGAN;
     st.phys = "E";
     st.last = { who: p, card: c.id, special: true };
-    log(st, `${me.name} plays the ${c.name} on molecule: the marker jumps to organ, and the physics becomes Electrical.`);
+    log(st, "log.drug", { who: me.name, card: c.name });
   } else if (c.kind === "heartbeat") {
-    st.mat[st.marker].push(c.id);
     st.played.push(c.id);
     st.phys = NEXT_BEAT[st.phys];
     st.last = { who: p, card: c.id, special: true };
-    log(st, `${me.name} plays Heartbeat: the physics becomes ${PHYS_NAME[st.phys]}.`);
+    log(st, "log.heartbeat", { who: me.name, phys: st.phys });
   } else if (c.kind === "arrhythmia") {
-    st.mat[st.marker].push(c.id);
     st.played.push(c.id);
     st.dir *= -1;
     st.phys = "E";
     st.last = { who: p, card: c.id, special: true };
-    log(st, `${me.name} plays Arrhythmia: the order of play reverses, and the physics becomes Electrical.`);
+    log(st, "log.arr", { who: me.name });
   }
   if (checkWin(st, p)) return ok();
   if (t.placed >= MAX_CHAIN) {
-    log(st, `${me.name} has placed 3 cards: the turn ends.`);
+    log(st, "log.three", { who: me.name });
     endTurn(st);
   }
   return ok();
@@ -282,7 +271,7 @@ export function viewFor(st, p) {
   const cv = (id) => {
     const c = st.cards[id];
     const known = c.revealed || (c.kind === "element" && seenNames.has(c.name));
-    return { id, kind: c.kind, name: cardName(c), phys: c.phys, rung: known ? c.rung : null };
+    return { id, kind: c.kind, name: c.name, phys: c.phys, rung: known ? c.rung : null };
   };
   const tg = {};
   if (st.phase === "play" && st.turn && st.turn.p === p) for (const id of st.players[p].hand) tg[id] = targets(st, p, id);
@@ -294,7 +283,9 @@ export function viewFor(st, p) {
       return { name: q.name, kind: q.kind, level: q.level || null, count: q.hand.length,
         hand: open ? q.hand.map(cv) : [], newCard: open ? q.newCard : null };
     }),
-    mat: st.mat.map((ids) => ids.map(cv)),
+    // The played pile: only the top card shows
+    top: st.played.length ? cv(st.played[st.played.length - 1]) : null,
+    playedCount: st.played.length,
     marker: st.marker, phys: st.phys, dir: st.dir,
     turn: st.turn ? { p: st.turn.p, placed: st.turn.placed, first: st.turn.first } : null,
     phase: st.phase, winner: st.winner,

@@ -19,6 +19,7 @@ button.hl { background: #16151c; color: #fff; }
 .big { font-size: 22px; }
 header { background: #16151c; color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 14px; }
 header .right { float: right; margin-top: -4px; }
+h1 .right { float: right; font-size: 14px; font-weight: normal; }
 .layout { display: grid; grid-template-columns: 1fr 290px; gap: 12px; align-items: start; }
 /* below 1240px the 8 rungs need the full width, so the cheat sheet goes under the game */
 @media (max-width: 1240px) { .layout { grid-template-columns: 1fr; } }
@@ -46,7 +47,7 @@ header .right { float: right; margin-top: -4px; }
 /* the scale mat */
 .mat { display: grid; grid-template-columns: repeat(8, minmax(66px, 1fr)); gap: 6px; }
 @media (max-width: 760px) { .mat { grid-template-columns: repeat(3, 1fr); } }
-.rung { border: 2px solid #b9b7c2; border-radius: 8px; padding: 6px; min-height: 150px; background: #fff; font-size: 12px; overflow-wrap: break-word; }
+.rung { border: 2px solid #b9b7c2; border-radius: 8px; padding: 6px; min-height: 84px; background: #fff; font-size: 12px; overflow-wrap: break-word; }
 .rung .rn { font-weight: bold; font-size: 14px; }
 .rung .rs { color: #4a4856; font-family: "Courier New", monospace; margin-bottom: 4px; }
 .rung.on { border-color: #aa151b; box-shadow: inset 0 0 0 2px #aa151b; }
@@ -54,8 +55,11 @@ header .right { float: right; margin-top: -4px; }
 .rung.target { box-shadow: 0 0 0 4px #2e7d32; cursor: pointer; background: #f1f8f1; }
 .rung.on.target { box-shadow: inset 0 0 0 2px #aa151b, 0 0 0 4px #2e7d32; }
 .rung .here { color: #2e7d32; font-weight: bold; }
-.mini { border: 1px solid #d6d5dc; border-radius: 4px; padding: 2px 4px; margin-top: 3px; font-size: 11px; }
-.mini .band { height: 6px; margin-bottom: 2px; }
+/* the played pile, as in Uno: only the top card shows */
+.pilerow { display: flex; gap: 16px; align-items: flex-start; margin-top: 10px; }
+.pilerow > .small { flex: 1; margin-top: 26px; }
+.pile h3 { margin-bottom: 4px; }
+.card.top { min-height: 0; box-shadow: 3px 3px 0 #b9b7c2, 6px 6px 0 #d6d5dc; margin-bottom: 6px; }
 
 /* cards */
 .card { box-sizing: border-box; width: 170px; min-height: 120px; border: 2px solid #16151c; border-radius: 8px; padding: 6px 8px; background: #fff; font-size: 12px; }

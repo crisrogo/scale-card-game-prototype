@@ -1,10 +1,12 @@
-// The game screen: lobby, scale mat, rows of cards, and controls. Plain DOM, no framework.
-import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=14";
-import { botDecide, LEVEL_POOL } from "./bots.js?v=14";
-import { RUNGS, SIZES, PHYS, PHYS_NAME, NEXT_BEAT, SPECIAL_RULE, MAX_CHAIN } from "./cards.js?v=14";
-import * as net from "./net.js?v=14";
+// The game screen: lobby, scale mat, played pile, rows of cards, and controls. Plain DOM, no framework.
+// Every word comes from js/i18n.js, in English or Spanish.
+import { newGame, decide, viewFor, seatToBot, seatToRemote } from "./engine.js?v=16";
+import { botDecide, LEVEL_POOL } from "./bots.js?v=16";
+import { RUNGS, PHYS, NEXT_BEAT, MAX_CHAIN, MOLECULE } from "./cards.js?v=16";
+import * as net from "./net.js?v=16";
+import { LANGS, getLang, setLang, t, logText, cheatHTML, rungName, sizeOf, physName, physWords, levelName, cardName } from "./i18n.js?v=16";
 
-const VERSION = "14"; // bump_version.py keeps this in step with the ?v= of every file
+const VERSION = "16"; // bump_version.py keeps this in step with the ?v= of every file
 const BOT_SPEED = 900; // ms between bot moves
 const app = document.getElementById("app");
 const S = {
@@ -24,12 +26,24 @@ function setHints(on) {
 }
 const myTurn = (v) => v && v.phase === "play" && v.turn && v.turn.p === v.you;
 
-const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const physWords = (ph) => [...ph].map((c) => PHYS_NAME[c]).join(", ");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// The other language, as a button
+const langButton = (id) => {
+  const other = getLang() === "es" ? "en" : "es";
+  return `<button id="${id}" lang="${other}">${LANGS[other]}</button>`;
+};
+function switchLang() {
+  setLang(getLang() === "es" ? "en" : "es");
+  document.title = t("title");
+  if (S.mode === "lobby") renderLobby();
+  else if (S.mode === "host-wait") renderHostWait();
+  else if (S.mode === "guest-wait") renderGuestWait();
+  else render();
+}
 
 // ---------------- lobby ----------------
 function you() {
-  const name = (document.getElementById("name")?.value || "").trim().slice(0, 24) || "You";
+  const name = (document.getElementById("name")?.value || "").trim().slice(0, 24) || t("defaultName");
   localStorage.setItem("scalecg-name", name);
   return name;
 }
@@ -37,56 +51,34 @@ function you() {
 function renderLobby() {
   const saved = localStorage.getItem("scalecg-name") || "";
   app.innerHTML = `
-  <h1>Heart scale card game: online prototype</h1>
-  <p class="sub">Rules v0.7. A bare-minimum prototype for trying the dynamics; the name of the game is still a placeholder. Prototype version ${VERSION}.</p>
+  <h1>${t("title")} <span class="right">${langButton("langLobby")}</span></h1>
+  <p class="sub">${esc(t("sub", { v: VERSION }))}</p>
   <section class="panel">
-    <label>Your name <input id="name" value="${esc(saved)}" placeholder="Your name"></label>
-    <label><input type="checkbox" id="hintsBox" ${S.hints ? "checked" : ""}> Show hints: green outlines, where each card may go, and the sizes already seen</label>
-    <p class="hint">With hints off you play from memory, as at a real table: a card placed where the rules do not allow it also goes back, and you draw 1. You can switch hints during a game.</p>
+    <label>${t("yourName")} <input id="name" value="${esc(saved)}" placeholder="${t("yourName")}"></label>
+    <label><input type="checkbox" id="hintsBox" ${S.hints ? "checked" : ""}> ${t("hintsLabel")}</label>
+    <p class="hint">${t("hintsHelp")}</p>
   </section>
   <section class="panel">
-    <h2>Play against bots</h2>
-    <label>Bots <select id="nbots">${[1, 2, 3, 4, 5].map((n) => `<option ${n === 2 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
-    <p class="hint">Each bot knows a random share of the sizes (novice, middle or expert), and it learns every card that is turned over.</p>
-    <button id="startBots">Start</button>
+    <h2>${t("botsTitle")}</h2>
+    <label>${t("bots")} <select id="nbots">${[1, 2, 3, 4, 5].map((n) => `<option ${n === 2 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+    <p class="hint">${t("botsHelp")}</p>
+    <button id="startBots">${t("start")}</button>
   </section>
   <section class="panel">
-    <h2>Play online with one more player</h2>
-    <p>One of you creates a room and shares the code; the other joins with it. Bots can fill more seats.</p>
-    <button id="create">Create a room</button>
-    <span class="or">or</span>
-    <label class="inline">Room code <input id="code" maxlength="4" size="5" style="text-transform:uppercase"></label>
-    <button id="join">Join</button>
+    <h2>${t("onlineTitle")}</h2>
+    <p>${t("onlineHelp")}</p>
+    <button id="create">${t("create")}</button>
+    <span class="or">${t("or")}</span>
+    <label class="inline">${t("roomCode")} <input id="code" maxlength="4" size="5" style="text-transform:uppercase"></label>
+    <button id="join">${t("join")}</button>
     <p class="status">${esc(S.msg)}</p>
   </section>
-  <details class="panel"><summary>How to play: the cheat sheet</summary>${cheatBody()}</details>`;
+  <details class="panel"><summary>${t("cheatSummary")}</summary>${cheatHTML()}</details>`;
+  document.getElementById("langLobby").onclick = switchLang;
   document.getElementById("hintsBox").onchange = (e) => setHints(e.target.checked);
   document.getElementById("startBots").onclick = startLocal;
   document.getElementById("create").onclick = createRoom;
   document.getElementById("join").onclick = joinRoomUI;
-}
-
-function cheatBody() {
-  return `<div class="cheat">
-  <h3>Cheat sheet</h3>
-  <p><b>Goal:</b> be the first to play all your cards onto the scale mat. Each card is a part of the heart; its size is on the back, so nobody knows it until it is turned over.</p>
-  <p><b>Your first card:</b> on the marker’s rung or one rung up or down, <b>or</b> on any rung if it shares the current physics (its colour). It must still go on its own rung.</p>
-  <p><b>Turn it over</b> as you place it:</p>
-  <ul>
-  <li><b>Right rung:</b> it stays, the marker moves there, and you pick one of its physics for the token.</li>
-  <li><b>Wrong rung:</b> back to your row, draw 1, and your turn ends.</li>
-  </ul>
-  <p><b>Chain:</b> then up to 2 more cards, each exactly one rung up or down from the marker. Or end your turn. At most 3 cards a turn, special cards included. Only a turn’s first card may match the physics.</p>
-  <p><b>Cannot or will not play:</b> draw 1 and pass. When the draw pile runs out, the played cards are shuffled into a new one, except the card under the marker.</p>
-  <p><b>Physics:</b> <span class="chip ph-E">Electrical</span> the electrical wave, <span class="chip ph-M">Mechanical</span> the squeeze, <span class="chip ph-F">Fluid</span> the blood flow.</p>
-  <p><b>Special cards</b> (not turned over):</p>
-  <ul>
-  <li><b>Digital Twin:</b> ${esc(SPECIAL_RULE.twin)}</li>
-  <li><b>Drug:</b> ${esc(SPECIAL_RULE.drug)}</li>
-  <li><b>Arrhythmia:</b> ${esc(SPECIAL_RULE.arrhythmia)}</li>
-  <li><b>Heartbeat:</b> ${esc(SPECIAL_RULE.heartbeat)}</li>
-  </ul>
-  <p><b>The end:</b> the first player with no cards left wins.</p></div>`;
 }
 
 // ---------------- starting games ----------------
@@ -117,12 +109,12 @@ function begin() {
 async function createRoom() {
   const name = you();
   S.code = net.newCode();
-  S.msg = "Opening a room...";
+  S.msg = t("opening");
   renderLobby();
   try {
     S.conn = await net.hostRoom(S.code, {
       onOpen: () => { S.mode = "host-wait"; S.me = 0; S.hostName = name; renderHostWait(); },
-      onGuest: () => { S.msg = "A player connected."; },
+      onGuest: () => { S.msg = t("guestConnected"); },
       onData: (m) => hostReceive(m),
       onClose: () => {
         if (S.mode === "host" && S.st) {
@@ -130,17 +122,17 @@ async function createRoom() {
           if (S.st.players[S.guestIdx].kind === "remote") seatToBot(S.st, S.guestIdx);
           S.settings.players[S.guestIdx] = botPlayer(1 + S.settings.players.filter((p) => p.kind === "bot").length);
           S.guestGone = true;
-          S.error = `${S.guest} has left the room: a bot plays the seat. They can rejoin with the same code.`;
+          S.error = t("guestLeftGame", { who: S.guest });
           refresh();
         } else {
           S.guest = null;
-          S.error = "The other player has left the room.";
+          S.error = t("otherLeft");
           if (S.mode === "host-wait") renderHostWait();
         }
       },
       onError: (e) => {
         if (e.type === "unavailable-id") { S.conn?.close(); createRoom(); return; }
-        S.msg = "Connection problem: " + (e.message || e.type);
+        S.msg = t("connProblem", { m: e.message || e.type });
         if (S.mode === "lobby") renderLobby(); else { S.error = S.msg; render(); }
       },
     });
@@ -152,15 +144,16 @@ async function createRoom() {
 
 function renderHostWait() {
   app.innerHTML = `
-  <h1>Room ${esc(S.code)}</h1>
+  <h1>${esc(t("room", { code: S.code }))} <span class="right">${langButton("langWait")}</span></h1>
   <section class="panel">
-    <p class="big">Room code: <b>${esc(S.code)}</b></p>
-    <p>${S.guest ? `<b>${esc(S.guest)}</b> has joined.` : "Waiting for the other player to join with this code..."}</p>
-    <label>Extra bots <select id="nbots">${[0, 1, 2, 3, 4].map((n) => `<option>${n}</option>`).join("")}</select></label>
-    <button id="startOnline" ${S.guest ? "" : "disabled"}>Start the game</button>
-    <button id="leave">Leave</button>
+    <p class="big">${t("roomCodeBig")} <b>${esc(S.code)}</b></p>
+    <p>${S.guest ? `<b>${esc(S.guest)}</b> ${t("hasJoined")}` : t("waitingGuest")}</p>
+    <label>${t("extraBots")} <select id="nbots">${[0, 1, 2, 3, 4].map((n) => `<option>${n}</option>`).join("")}</select></label>
+    <button id="startOnline" ${S.guest ? "" : "disabled"}>${t("startGame")}</button>
+    <button id="leave">${t("leave")}</button>
     <p class="status">${esc(S.error)}</p>
   </section>`;
+  document.getElementById("langWait").onclick = switchLang;
   document.getElementById("startOnline").onclick = startOnline;
   document.getElementById("leave").onclick = leave;
 }
@@ -181,7 +174,7 @@ function hostReceive(m) {
     if (S.mode === "host-wait") renderHostWait();
   } else if (m.t === "decide" && S.mode === "host" && S.st && S.st.phase === "play" && S.st.turn.p === S.guestIdx) {
     const r = decide(S.st, S.guestIdx, m.d);
-    if (!r.ok) S.conn.send({ t: "error", error: r.error });
+    if (!r.ok) S.conn.send({ t: "error", error: r.error });   // a key: the guest reads it in their language
     refresh();
   } else if (m.t === "again" && S.mode === "host" && S.st && S.st.phase === "over") {
     begin();
@@ -199,36 +192,41 @@ function startOnline() {
   begin();
 }
 
+function renderGuestWait() {
+  app.innerHTML = `<h1>${esc(t("room", { code: S.code }))} <span class="right">${langButton("langWait")}</span></h1><section class="panel"><p>${t("connectedWaiting")}</p><button id="leave">${t("leave")}</button></section>`;
+  document.getElementById("langWait").onclick = switchLang;
+  document.getElementById("leave").onclick = leave;
+}
+
 async function joinRoomUI() {
   const name = you();
   const code = document.getElementById("code").value.trim().toUpperCase();
-  if (code.length !== 4) { S.msg = "Type the 4-letter room code."; renderLobby(); return; }
+  if (code.length !== 4) { S.msg = t("typeCode"); renderLobby(); return; }
   S.code = code;
-  S.msg = "Connecting...";
+  S.msg = t("connecting");
   renderLobby();
-  const timeout = setTimeout(() => { if (S.mode === "lobby") { S.msg = "No answer from that room. Check the code, or ask the host to create a new room."; renderLobby(); } }, 20000);
+  const timeout = setTimeout(() => { if (S.mode === "lobby") { S.msg = t("noAnswer"); renderLobby(); } }, 20000);
   try {
     S.conn = await net.joinRoom(code, {
       onOpen: () => {
         clearTimeout(timeout);
         S.conn.send({ t: "hello", name });
         S.mode = "guest-wait";
-        app.innerHTML = `<h1>Room ${esc(code)}</h1><section class="panel"><p>Connected. Waiting for the host to start the game...</p><button id="leave">Leave</button></section>`;
-        document.getElementById("leave").onclick = leave;
+        renderGuestWait();
       },
       onData: (m) => {
         if (m.t === "view") { S.mode = "guest"; S.view = m.view; S.me = m.view.you; S.error = ""; if (S.selected !== null && !S.view.players[S.me].hand.some((c) => c.id === S.selected)) S.selected = null; render(); }
-        else if (m.t === "error") { S.error = m.error; render(); }
-        else if (m.t === "full") { S.mode = "lobby"; S.msg = "That room already has two players."; S.conn?.close(); S.conn = null; renderLobby(); }
+        else if (m.t === "error") { S.error = t(m.error); render(); }
+        else if (m.t === "full") { S.mode = "lobby"; S.msg = t("roomFull"); S.conn?.close(); S.conn = null; renderLobby(); }
       },
       onClose: () => {
         if (S.mode === "lobby") return;   // already back in the lobby, with its own message
-        S.error = "The host has left the room.";
+        S.error = t("hostLeft");
         if (S.mode === "guest") render(); else { S.mode = "lobby"; S.msg = S.error; renderLobby(); }
       },
       onError: (e) => {
         clearTimeout(timeout);
-        S.msg = e.type === "peer-unavailable" ? `There is no room ${code}. Check the code.` : "Connection problem: " + (e.message || e.type);
+        S.msg = e.type === "peer-unavailable" ? t("noRoom", { code }) : t("connProblem", { m: e.message || e.type });
         if (S.mode === "guest") { S.error = S.msg; render(); } else { S.mode = "lobby"; renderLobby(); }
       },
     });
@@ -280,33 +278,34 @@ function send(d) {
   if (d.a === "place") d.mistakes = !S.hints;   // hints off: a move the rules do not allow costs a card
   if (S.mode === "guest") { S.conn.send({ t: "decide", d }); render(); return; }
   const r = decide(S.st, S.me, d);
-  if (!r.ok) S.error = r.error;
+  if (!r.ok) S.error = t(r.error);
   refresh();
 }
 
 // ---------------- drawing the table ----------------
 const band = (ph) => (ph ? `<div class="band">${[...ph].map((c) => `<span class="ph-${c}"></span>`).join("")}</div>` : `<div class="band blank"></div>`);
-const chip = (ph) => `<span class="chip ph-${ph}">${PHYS_NAME[ph]}</span>`;
+const chip = (ph) => `<span class="chip ph-${ph}">${physName(ph)}</span>`;
 
 function statusFor(v, c) {
   if (!S.hints) return null;
   const tg = v.targets[c.id];
   if (!tg) return null;
-  if (!tg.ok) return { ok: false, text: "✗ " + tg.reason };
+  if (!tg.ok) return { ok: false, text: "✗ " + t(tg.reason) };
   if (c.kind === "element" && c.rung !== null) {
     // Everyone has seen this card's size: say whether its own rung is within reach
-    if (tg.rungs.includes(c.rung)) return { ok: true, text: `✓ Seen: it goes on ${RUNGS[c.rung]}, within reach` };
-    return { ok: false, text: `✗ Seen: it goes on ${RUNGS[c.rung]}, out of reach now` };
+    if (tg.rungs.includes(c.rung)) return { ok: true, text: t("stSeenIn", { rung: rungName(c.rung) }) };
+    return { ok: false, text: t("stSeenOut", { rung: rungName(c.rung) }) };
   }
   if (c.kind === "element") {
     // A guess: the size is unknown until the card is turned over, so no tick
-    if (tg.any) return { ok: true, text: `It shares ${PHYS_NAME[v.phys]}: try it on any rung (it must be its own)` };
-    return { ok: true, text: `${tg.chain ? "Next in the chain, try" : "Try it on"}: ${tg.rungs.map((r) => RUNGS[r]).join(", ")}` };
+    if (tg.any) return { ok: true, text: t("stAny", { phys: physName(v.phys) }) };
+    const list = tg.rungs.map(rungName).join(", ");
+    return { ok: true, text: t(tg.chain ? "stChainTry" : "stTry", { list }) };
   }
-  if (c.kind === "twin") return { ok: true, text: "✓ Any rung and any physics" };
-  if (c.kind === "drug") return { ok: true, text: "✓ On molecule: the marker jumps to organ" };
-  if (c.kind === "heartbeat") return { ok: true, text: `✓ The physics becomes ${PHYS_NAME[NEXT_BEAT[v.phys]]}` };
-  return { ok: true, text: "✓ Reverses the order; the physics becomes Electrical" };
+  if (c.kind === "twin") return { ok: true, text: t("stTwin") };
+  if (c.kind === "drug") return { ok: true, text: t("stDrug") };
+  if (c.kind === "heartbeat") return { ok: true, text: t("stHeartbeat", { phys: physName(NEXT_BEAT[v.phys]) }) };
+  return { ok: true, text: t("stArr") };
 }
 
 function cardHTML(v, c, opts = {}) {
@@ -316,11 +315,13 @@ function cardHTML(v, c, opts = {}) {
   if (opts.mine && st) cls.push(st.ok ? "ok" : "no");
   if (opts.click && (S.hints ? st && st.ok : myTurn(v))) cls.push("click");
   if (S.selected === c.id) cls.push("selected");
-  const isNew = opts.newCard === c.id ? ` <span class="new">New</span>` : "";
-  const sub = c.kind === "element" ? `<div class="small">${physWords(c.phys)}</div>` : `<div class="small">${esc(SPECIAL_RULE[c.kind])}</div>`;
-  const seen = S.hints && c.kind === "element" && c.rung !== null ? `<div class="seen">Seen: ${RUNGS[c.rung]} (${SIZES[c.rung]})</div>` : "";
+  if (opts.top) cls.push("top");
+  const isNew = opts.newCard === c.id ? ` <span class="new">${t("newCard")}</span>` : "";
+  const sub = c.kind === "element" ? `<div class="small">${physWords(c.phys)}</div>` : opts.top ? "" : `<div class="small">${esc(t("rule." + c.kind))}</div>`;
+  const seen = !opts.top && S.hints && c.kind === "element" && c.rung !== null ? `<div class="seen">${esc(t("seen", { rung: rungName(c.rung), size: sizeOf(c.rung) }))}</div>` : "";
+  const size = opts.top && c.kind === "element" && c.rung !== null ? `<div class="seen">${esc(t("topSize", { size: sizeOf(c.rung) }))}</div>` : "";
   const stat = st ? `<div class="st ${st.ok ? "ok" : "no"}">${esc(st.text)}</div>` : "";
-  return `<div class="${cls.join(" ")}" data-card="${c.id}">${c.kind === "element" ? band(c.phys) : ""}<div class="ct">${esc(c.name)}${isNew}</div>${sub}${seen}${stat}</div>`;
+  return `<div class="${cls.join(" ")}" data-card="${c.id}">${c.kind === "element" ? band(c.phys) : ""}<div class="ct">${esc(cardName(c.name))}${isNew}</div>${sub}${seen}${size}${stat}</div>`;
 }
 
 function matHTML(v) {
@@ -329,19 +330,23 @@ function matHTML(v) {
   const rungsOk = sel && sel.ok ? new Set(sel.rungs) : new Set();
   // Hints off: every rung can be picked for a card that needs one; the rules judge the move
   const pickAll = !S.hints && selCard && (selCard.kind === "element" || selCard.kind === "twin");
-  return `<section class="panel"><h2>The scale mat</h2><div class="mat">${RUNGS.map((name, r) => {
+  const rungs = RUNGS.map((_, r) => {
     const on = r === v.marker;
     const tgt = S.hints && rungsOk.has(r);
-    const pick = pickAll;
-    const placed = v.mat[r].slice(-3).map((c) => `<div class="mini">${c.kind === "element" ? band(c.phys) : ""}${esc(c.name)}</div>`).join("");
-    const more = v.mat[r].length > 3 ? `<div class="small">+${v.mat[r].length - 3} more</div>` : "";
-    return `<div class="rung ${on ? "on" : ""} ${tgt ? "target" : ""} ${pick ? "pick" : ""}" data-rung="${r}">
-      <div class="rn">${name}</div><div class="rs">${SIZES[r]}</div>
-      ${on ? `<div class="mk">Marker</div>${chip(v.phys)}` : ""}
-      ${tgt ? `<div class="here">Place here</div>` : ""}
-      <div class="placed">${placed}${more}</div></div>`;
-  }).join("")}</div>
-  <p class="small">${orderText(v)}Draw pile: ${v.pile} cards.</p></section>`;
+    return `<div class="rung ${on ? "on" : ""} ${tgt ? "target" : ""} ${pickAll ? "pick" : ""}" data-rung="${r}">
+      <div class="rn">${rungName(r)}</div><div class="rs">${sizeOf(r)}</div>
+      ${on ? `<div class="mk">${t("marker")}</div>${chip(v.phys)}` : ""}
+      ${tgt ? `<div class="here">${t("placeHere")}</div>` : ""}</div>`;
+  }).join("");
+  // The played pile, as in Uno: only the top card shows
+  const pile = v.top
+    ? `${cardHTML(v, v.top, { top: true })}<p class="small">${esc(t("pileCount", { n: v.playedCount }))}</p>`
+    : `<p class="small">${t("pileEmpty")}</p>`;
+  return `<section class="panel"><h2>${t("matTitle")}</h2><div class="mat">${rungs}</div>
+  <div class="pilerow">
+    <div class="pile"><h3>${t("pileTitle")}</h3>${pile}</div>
+    <p class="small">${orderText(v)} ${esc(t("drawPile", { n: v.pile }))}</p>
+  </div></section>`;
 }
 
 // The order of play by name, from the player whose turn it is
@@ -349,63 +354,69 @@ function orderText(v) {
   if (!v.turn) return "";
   const n = v.players.length;
   const names = [];
-  for (let k = 0; k < n; k++) names.push(esc(v.players[(v.turn.p + k * v.dir + k * n) % n].name));
-  return `Order of play${v.dir === 1 ? "" : " (reversed)"}: ${names.join(", then ")}, and round again. `;
+  for (let k = 0; k < n; k++) names.push(v.players[(v.turn.p + k * v.dir + k * n) % n].name);
+  return esc(t("order", { rev: v.dir !== 1, names }));
 }
 
 function lastHTML(v) {
   const l = v.last;
   if (!l || !l.card) return "";
   const who = v.players[l.who].name;
-  if (l.special) return `<div class="lastres">${esc(who)} played ${esc(l.card.name)}.</div>`;
   const c = l.card;
-  if (l.illegal) return `<div class="lastres wrong">✗ ${esc(who)} tried ${esc(c.name)}${l.claim !== null && c.kind !== "drug" ? ` on ${RUNGS[l.claim]}` : ""}: not allowed now (${esc(l.why)}). Back to the row, and draw 1.</div>`;
-  const via = l.via ? ` (it shares ${l.via}, so it may go on any rung)` : "";
+  const card = cardName(c.name);
+  if (l.special) return `<div class="lastres">${esc(t("lastSpecial", { who, card }))}</div>`;
+  if (l.illegal) {
+    const rung = l.claim !== null && c.kind !== "drug" ? rungName(l.claim) : "";
+    return `<div class="lastres wrong">${esc(t("lastIllegal", { who, card, rung, why: t(l.why) }))}</div>`;
+  }
+  const via = l.via ? t("via", { phys: physName(l.via) }) : "";
+  const p = { who, card, claim: rungName(l.claim), via, real: rungName(c.rung), size: sizeOf(c.rung) };
   return l.right
-    ? `<div class="lastres right">✓ ${esc(who)} placed ${esc(c.name)} on ${RUNGS[l.claim]}${via}: right (${SIZES[c.rung]}).</div>`
-    : `<div class="lastres wrong">✗ ${esc(who)} placed ${esc(c.name)} on ${RUNGS[l.claim]}${via}: wrong. It is ${RUNGS[c.rung]} (${SIZES[c.rung]}).</div>`;
+    ? `<div class="lastres right">${esc(t("lastRight", p))}</div>`
+    : `<div class="lastres wrong">${esc(t("lastWrong", p))}</div>`;
 }
 
 function actionsHTML(v) {
   if (v.phase === "over") {
     const w = v.players[v.winner];
     const canAgain = S.mode === "local" || S.mode === "host";
-    return `<section class="panel actions"><p class="big">${esc(w.name)} wins!</p>
-      <p>Cards left: ${v.players.map((p) => `${esc(p.name)} ${p.count ?? p.hand.length}`).join(", ")}.</p>
-      ${canAgain ? `<button id="again">Play again</button>` : `<p class="hint">The host can start a new game.</p>`}
-      <button id="lobby">Back to the lobby</button></section>`;
+    return `<section class="panel actions"><p class="big">${esc(t("wins", { who: w.name }))}</p>
+      <p>${t("cardsLeft")} ${v.players.map((p) => `${esc(p.name)} ${p.count ?? p.hand.length}`).join(", ")}.</p>
+      ${canAgain ? `<button id="again">${t("again")}</button>` : `<p class="hint">${t("hostCanStart")}</p>`}
+      <button id="lobby">${t("backLobby")}</button></section>`;
   }
-  const t = v.turn;
-  const mine = t && t.p === v.you;
-  if (!mine) return `<section class="panel"><p>Waiting for <b>${esc(v.players[t.p].name)}</b>${v.players[t.p].kind === "bot" ? " (bot)" : ""}...</p></section>`;
+  const tn = v.turn;
+  const mine = tn && tn.p === v.you;
+  if (!mine) return `<section class="panel"><p>${t("waitingFor")} <b>${esc(v.players[tn.p].name)}</b>${v.players[tn.p].kind === "bot" ? " (bot)" : ""}...</p></section>`;
   const okCards = v.players[v.you].hand.filter((c) => v.targets[c.id]?.ok);
+  const physBtns = (list) => list.map((p) => `<button class="phbtn ${S.phys === p ? "hl" : ""}" data-ph="${p}">${physName(p)}</button>`).join("");
   let sel = "";
   if (S.selected !== null) {
     const c = v.players[v.you].hand.find((x) => x.id === S.selected);
     if (c && (c.kind === "element" && c.phys.length > 1)) {
-      sel = `<p>If it is right, the physics becomes: ${[...c.phys].map((p) => `<button class="phbtn ${S.phys === p ? "hl" : ""}" data-ph="${p}">${PHYS_NAME[p]}</button>`).join("")}</p><p>Then click ${S.hints ? "a green rung" : "a rung"} on the mat.</p>`;
+      sel = `<p>${t("physBecomes")} ${physBtns([...c.phys])}</p><p>${t(S.hints ? "thenGreen" : "thenRung")}</p>`;
     } else if (c && c.kind === "element") {
-      sel = `<p>Now click ${S.hints ? "a green rung" : "a rung"} on the mat.</p>`;
+      sel = `<p>${t(S.hints ? "nowGreen" : "nowRung")}</p>`;
     } else if (c && c.kind === "twin") {
-      sel = `<p>Physics: ${PHYS.map((p) => `<button class="phbtn ${S.phys === p ? "hl" : ""}" data-ph="${p}">${PHYS_NAME[p]}</button>`).join("")}
-        ${v.players.length > 2 ? `<label class="inline"><input type="checkbox" id="rev" ${S.reverse ? "checked" : ""}> Reverse the order of play</label>` : ""}</p><p>Then click any rung on the mat.</p>`;
+      sel = `<p>${t("physLabel")} ${physBtns(PHYS)}
+        ${v.players.length > 2 ? `<label class="inline"><input type="checkbox" id="rev" ${S.reverse ? "checked" : ""}> ${t("reverse")}</label>` : ""}</p><p>${t("thenAny")}</p>`;
     } else if (c && c.kind === "drug") {
-      sel = S.hints ? `<p>Click the molecule rung, or <button id="playsel">Play it</button></p>` : `<p><button id="playsel">Play it on molecule</button></p>`;
+      sel = S.hints ? `<p>${t("drugHint")} <button id="playsel">${t("playIt")}</button></p>` : `<p><button id="playsel">${t("playOnMol")}</button></p>`;
     } else if (c) {
-      sel = `<p><button id="playsel">Play ${esc(c.name)}</button></p>`;
+      sel = `<p><button id="playsel">${esc(t("playCard", { card: cardName(c.name) }))}</button></p>`;
     }
   }
   return `<section class="panel actions">
-    <h2>Your turn: card ${t.placed + 1} of up to ${MAX_CHAIN}</h2>
-    ${t.placed === 0
+    <h2>${t("yourTurn", { k: tn.placed + 1, max: MAX_CHAIN })}</h2>
+    ${tn.placed === 0
       ? (S.hints
-        ? `<p>Pick a card with a green outline, then a rung. ${okCards.length ? "" : "No card can go anywhere now."}</p>`
-        : `<p>Pick a card, then a rung. Hints are off: a card placed where the rules do not allow it also goes back, and you draw 1.</p>`)
-        + `<p class="hint">You only learn a card’s size when it is turned over. On the wrong rung it comes back to your row, and you draw 1.</p>`
-      : `<p>You may place another card, one rung up or down from the marker, or end your turn.</p>`}
+        ? `<p>${t("pickGreen")} ${okCards.length ? "" : t("noneFits")}</p>`
+        : `<p>${t("pickNoHints")}</p>`)
+        + `<p class="hint">${t("learnSize")}</p>`
+      : `<p>${t("another")}</p>`}
     ${sel}
-    <p>${t.placed === 0 ? `<button id="draw">Draw 1 and pass</button>` : `<button id="end">End my turn</button>`}
-    ${S.selected !== null ? `<button id="unsel">Cancel</button>` : ""}</p>
+    <p>${tn.placed === 0 ? `<button id="draw">${t("drawPass")}</button>` : `<button id="end">${t("endTurn")}</button>`}
+    ${S.selected !== null ? `<button id="unsel">${t("cancel")}</button>` : ""}</p>
   </section>`;
 }
 
@@ -413,14 +424,14 @@ function rowHTML(v, i) {
   const p = v.players[i];
   const me = i === v.you;
   const turn = v.turn && v.turn.p === i;
-  const label = p.kind === "bot" ? `${esc(p.name)} (bot, ${p.level})` : me ? `${esc(p.name)} (you)` : esc(p.name);
+  const label = p.kind === "bot" ? `${esc(p.name)} ${esc(t("botTag", { level: levelName(p.level) }))}` : me ? `${esc(p.name)} ${t("youTag")}` : esc(p.name);
   const n = p.count ?? p.hand.length;
   // Other players' cards are hidden during the game: only how many they hold
   const cards = p.hand.length || n === 0
     ? p.hand.map((c) => cardHTML(v, c, { mine: me, click: me, newCard: p.newCard })).join("")
-    : Array.from({ length: n }, () => `<div class="cardback" title="Hidden card"></div>`).join("");
+    : Array.from({ length: n }, () => `<div class="cardback" title="${t("hidden")}"></div>`).join("");
   return `<section class="panel row ${turn ? "turn" : ""}">
-    <h3>${label}: ${n} card${n === 1 ? "" : "s"}${turn ? " · playing now" : ""}</h3>
+    <h3>${label}: ${t("nCards", { n })}${turn ? t("playingNow") : ""}</h3>
     <div class="flex">${cards}</div></section>`;
 }
 
@@ -429,9 +440,10 @@ function render() {
   const v = S.view;
   if (!v) return;
   const others = v.players.map((_, i) => i).filter((i) => i !== v.you);
+  const where = S.mode === "local" ? t("againstBots") : t("roomTag", { code: S.code });
   app.innerHTML = `
-  <header>Heart scale card game · prototype version ${VERSION} · ${S.mode === "local" ? "against bots" : `room ${esc(S.code)}`}
-    <span class="right"><button id="hintsBtn">Hints: ${S.hints ? "on" : "off"}</button><button id="leave2">Leave</button></span></header>
+  <header>${esc(t("header", { v: VERSION, where }))}
+    <span class="right">${langButton("langGame")}<button id="hintsBtn">${t("hintsBtn", { on: S.hints })}</button><button id="leave2">${t("leave")}</button></span></header>
   ${S.error ? `<p class="error banner">${esc(S.error)}</p>` : ""}
   <div class="layout">
     <div class="main">
@@ -442,8 +454,8 @@ function render() {
       ${others.map((i) => rowHTML(v, i)).join("")}
     </div>
     <aside class="side">
-      <section class="panel">${cheatBody()}</section>
-      <section class="panel log"><h3>What happened</h3><ul>${v.log.slice().reverse().map((e) => `<li class="${e.cls}">${esc(e.text)}</li>`).join("")}</ul></section>
+      <section class="panel">${cheatHTML()}</section>
+      <section class="panel log"><h3>${t("logTitle")}</h3><ul>${v.log.slice().reverse().map((e) => `<li class="${e.cls}">${esc(logText(e))}</li>`).join("")}</ul></section>
     </aside>
   </div>`;
   wire(v);
@@ -452,6 +464,7 @@ function render() {
 function wire(v) {
   const $ = (id) => document.getElementById(id);
   $("leave2").onclick = leave;
+  $("langGame").onclick = switchLang;
   $("hintsBtn").onclick = () => { setHints(!S.hints); render(); };
   if ($("again")) $("again").onclick = () => (S.mode === "guest" ? S.conn.send({ t: "again" }) : begin());
   if ($("lobby")) $("lobby").onclick = leave;
@@ -461,7 +474,7 @@ function wire(v) {
   if ($("rev")) $("rev").onchange = (e) => { S.reverse = e.target.checked; };
   if ($("playsel")) $("playsel").onclick = () => {
     const c = v.players[v.you].hand.find((x) => x.id === S.selected);
-    send({ a: "place", card: S.selected, rung: c.kind === "drug" ? 1 : v.marker });
+    send({ a: "place", card: S.selected, rung: c.kind === "drug" ? MOLECULE : v.marker });
   };
   document.querySelectorAll(".phbtn").forEach((b) => (b.onclick = () => { S.phys = b.dataset.ph; render(); }));
   document.querySelectorAll(".card.click").forEach((el) => (el.onclick = () => {
@@ -478,4 +491,5 @@ function wire(v) {
   }));
 }
 
+document.title = t("title");
 renderLobby();
